@@ -688,6 +688,7 @@
     const draw = () => {
       const total = lines.reduce((n, l) => n + l.line_total_paise, 0);
       let html = r.transcript ? `<div class="v-said"><small>You said</small>${BD.esc(r.transcript)}</div>` : "";
+      if (r.agent_trace && r.agent_trace.length) html += `<div class="faint small" style="margin:6px 0 4px">🕸️ ${r.agent_trace.map(h => `${BD.esc(h.from_agent)}→${BD.esc(h.to_agent)} (${BD.esc(h.platform)})`).join(" · ")}</div>`;
       if (r.reply_text) html += `<p class="v-reply">${BD.esc(r.reply_text)}</p>`;
       if (r.ok && lines.length && (r.intent === "add_items" || r.intent === "budget_order")) {
         html += `<div class="glass" style="padding:6px 14px;border-radius:16px">${lines.map(l => `<div class="cart-line" style="grid-template-columns:34px 1fr auto"><span class="e" style="font-size:1.3rem">${BD.foodEmoji(l.name)}</span><div><b>${l.qty} × ${BD.esc(l.name)}</b>${l.name_local ? `<div class="muted small">${BD.esc(l.name_local)}</div>` : ""}<div class="faint small">${BD.rupees(l.unit_price_paise)} each</div></div><span class="mono">${BD.rupees(l.line_total_paise)}</span></div>`).join("")}

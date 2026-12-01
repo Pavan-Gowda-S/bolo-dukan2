@@ -41,6 +41,7 @@ Waiters work from their own phones, the kitchen gets a big-screen display, and t
 - [Blueprint to 3D (Gemini vision)](#blueprint-to-3d-gemini-vision)
 - [Payments with Cashfree](#payments-with-cashfree)
 - [Relay AI agent](#relay-ai-agent)
+- [Multi-Agent Mesh (BAND · AdaL · Finch · Lyzr · Agent37)](#multi-agent-mesh-band--adal--finch--lyzr--agent37)
 - [Supermarket mode, 3D aisle finder and AI Meal Planner](#supermarket-mode-3d-aisle-finder-and-ai-meal-planner)
 - [How a table works](#how-a-table-works)
 - [Security](#security)
@@ -358,6 +359,45 @@ The code lives in `app/relay.py` (sender) and `app/restaurant.py` (`relay_bill`,
           "items": [{"name": "Masala Dosa", "qty": 2, "amount_rupees": 160.0}, {"name": "Filter Coffee", "qty": 1, "amount_rupees": 30.0}]}}
 ```
 
+## Multi-Agent Mesh (BAND · AdaL · Finch · Lyzr · Agent37)
+
+Bolo Dukaan coordinates five autonomous agents across a unified **Listen & Act** pipeline while keeping **100% of ₹ totals, split math, and Cashfree payments locked in SQLite**:
+
+```mermaid
+flowchart LR
+    V["🎙️ Guest / Owner Voice<br/>(Kannada · Hindi · English)"] --> R["🛡️ @Ravi · Lyzr Studio v3<br/>RAI Guardrail + Dietary RAG"]
+    R --> B["🕸️ @Kavya ↔ @Chef ↔ @Arjun<br/>BAND Collaboration Room (WebSocket)"]
+    B --> F["🛠️ Finch @agentskills<br/>menu-matcher · budget · splitter · sales · kitchen"]
+    B --> A["🤝 AdaL Copilot (@bolo-shift-ops)<br/>Two-phase confirm_token gate"]
+    F --> H["⚡ @Maya · Agent37 Hermes<br/>Overdue SLA Escalation (>15m)"]
+```
+
+| Sponsor | Role in Bolo Dukaan | Key Files & Endpoints |
+|---|---|---|
+| **BAND** (`band.ai`) | Shared real-time collaboration room (`@Kavya`, `@Chef`, `@Arjun`) with WebSocket crew & `@mention` routing | `app/band_bridge.py`, `agents/band_crew.py`, `agents/agent_config.yaml` |
+| **Finch** (`finchtech.ai`) | 5 portable `agentskills.io` `SKILL.md` + deterministic Python minitools (menu match, budget basket, equal/item split, sales audit, kitchen dispatch) | `.finch/skills/*/SKILL.md`, `/.well-known/agent-skills/index.json`, `POST /api/a2a` |
+| **Lyzr** (`lyzr.ai`) | Manager orchestration, SQLite-grounded dietary/allergen RAG KB (`scripts/export_lyzr_kb.py`), and RAI prompt-injection / price-tampering blocker | `app/lyzr_client.py`, `scripts/export_lyzr_kb.py`, `data/lyzr_kb/` |
+| **AdaL** (`adalagent.ai`) | Confirmation-gated owner copilot (`free_table`, `mark_item_unavailable`, `cash_settle`, `waiter_call_done`, `get_shift_summary`) + `AGENTS.md` + demo video (`--agent-mode video`) | `AGENTS.md`, `.adal/skills/bolo-shift-ops/SKILL.md`, `app/adal_ops.py`, `/api/adal/ops` |
+| **Agent37** (`agent37.com`) | Cloud sandbox provisioning (`agent37-base`) and Hermes SLA Shift Manager (`@Maya`) escalating >15m orders & waiter calls | `app/agent37_client.py`, `scripts/deploy_agent37.py`, `POST /api/agent-mesh/sla-scan` |
+
+### Running the Multi-Agent Mesh
+
+1. Enable in `.env`: `FEATURE_AGENT_MESH=true` (add optional `BAND_*`, `LYZR_*`, `AGENT37_*`, `ADAL_ENABLED=true`). Every component degrades deterministically when offline.
+2. Start the Flask server (`python run.py --port 8000`) and inspect `/.well-known/agent-card.json` or open **🕸️ Agent Mesh** on the Owner Dashboard.
+3. Run the live BAND multi-agent worker crew:
+   ```powershell
+   agents\.venv\Scripts\python.exe agents\band_crew.py --check   # verify config & Finch minitools
+   agents\.venv\Scripts\python.exe agents\band_crew.py           # connect Kavya, Chef, Arjun live
+   ```
+4. Export the SQLite Menu Knowledge Base for Lyzr RAG:
+   ```powershell
+   python scripts/export_lyzr_kb.py
+   ```
+5. Preview Agent37 sandbox deployment (`agent37-base` + `agent37-hermes`):
+   ```powershell
+   python scripts/deploy_agent37.py --dry-run
+   ```
+
 ## Supermarket mode, 3D aisle finder and AI Meal Planner
 
 Choose **Supermarket** when you sign up (needs `FEATURE_SUPERMARKET=true`). You land on **/store**: products (demo catalogue of ~160 groceries, CSV, or a price-list photo you check before saving), a shop link + QR, paid orders with a pick-and-pack checklist and Kannada alerts, and today's sales.
@@ -492,17 +532,26 @@ app/
   sarvam.py      Saaras STT, Bulbul TTS, sarvam-105b chat, Document Intelligence
   gemini.py      blueprint reading (vision) and backup AI
   cashfree.py    payment links and webhook signatures
+  agent_mesh.py  A2A JSON-RPC gateway, Finch skill runner, telemetry & SLA monitor
+  band_bridge.py BAND collaboration room bridge (`@Kavya`, `@Chef`, `@Arjun`)
+  lyzr_client.py Lyzr Studio v3 Manager, dietary RAG & RAI guardrail client
+  adal_ops.py    AdaL Action Copilot (`/api/adal/ops`) with two-phase confirm_token gate
+  agent37_client.py  Agent37 cloud sandbox & Hermes SLA escalation client
   store.py · planner.py   supermarket and meal planner
   summary.py · split.py · budget.py   pure functions (tested)
   web.py · db.py · auth.py · net.py · config.py
   data/          ingredients, recipes, demo products, photo credits
+.finch/skills/   5 portable Finch agentskills.io SKILL.md + Python minitools
+.adal/skills/    AdaL @bolo-shift-ops SKILL.md (paired with AGENTS.md)
+agents/          BAND multi-agent WebSocket crew runner (band_crew.py)
 static/
   pages/   landing, signup, login, setup, menu, qr, dashboard, table, paid, kitchen, waiter, staff,
            staff_login, report, floor, game, store, shop, credits
   js/      common, bg3d, floor3d, blueprint (wall tracing + checks), dashboard, dashboard_plus, table, games, games_live,
            kitchen, waiter, store, shop, store3d (3D aisle finder), planner
   css/     design system and page styles
-scripts/   check_sarvam.py, seed_source.py, fetch_photos.py, localize_photos.py, make_blueprint.py
+scripts/   check_sarvam.py, seed_source.py, fetch_photos.py, localize_photos.py, make_blueprint.py,
+           export_lyzr_kb.py, deploy_agent37.py
 tests/     pytest suite (pure functions + real routes on a temporary database)
 docs/      README artwork (animated SVG)
 run.py · start.bat · start.ps1 · check.bat · check.py · ngrok.bat · .env.example

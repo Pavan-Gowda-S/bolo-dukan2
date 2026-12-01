@@ -1,9 +1,12 @@
 ﻿# Secrets: never commit your keys
 .env
+agent_config.yaml
+agents/agent_config.yaml
 
 # Local data: database, uploads, login-cookie secret, test audio
 /data/
 .memorygraph/
+.agent/
 
 # Python
 .venv/

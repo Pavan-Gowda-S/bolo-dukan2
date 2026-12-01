@@ -118,6 +118,16 @@
   box-shadow: 0 6px 0 rgba(50,30,120,.7), 0 20px 40px -10px rgba(120,90,255,.8); transition: transform .2s var(--spring); }
 .owner-fab:hover { transform: translateY(-3px) rotate(-6deg); }
 .owner-fab:active { transform: scale(.92); }
+
+/* ---------- Agent Mesh Console ---------- */
+.mesh-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.mesh-chip { font-size: .72rem; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--muted); }
+.mesh-chip.live-on { color: var(--mint); border-color: rgba(46,230,166,.4); background: rgba(46,230,166,.08); }
+.mesh-feed { max-height: 310px; overflow-y: auto; display: grid; gap: 8px; padding-right: 4px; }
+.mesh-ev { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.mesh-ev.is-blocked { border-color: rgba(255,80,110,.55); background: rgba(255,80,110,.08); }
+.mesh-ev.is-esc { border-color: rgba(255,193,69,.55); background: rgba(255,193,69,.08); }
+.mesh-plat { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; padding: 2px 8px; border-radius: 99px; background: rgba(120,90,255,.2); color: #c7b8ff; }
 .mic-rings { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(155,92,255,.5); animation: micRing 2.2s ease-out infinite; pointer-events: none; }
 @keyframes micRing { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .voice-stage { display: grid; justify-items: center; gap: 14px; padding: 22px 0 8px; }

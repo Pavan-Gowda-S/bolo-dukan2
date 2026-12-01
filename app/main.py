@@ -827,6 +827,11 @@ def guest_order(req: Request, session_id: int):
             conn.execute("UPDATE orders SET guest_id = ? WHERE id = ?", (guest["id"], oid))
         features.announce(conn, s["restaurant_id"], s["table_number"], "order",
                           items=[(qty, menu[mid]) for mid, qty in merged.items()])
+        agent_mesh.emit_event(
+            conn, s["restaurant_id"], "@Guest", "@Chef", "finch", "order_placed",
+            f"Table {s['table_number']} placed order #{oid} ({sum(merged.values())} items)",
+            {"order_id": oid, "table": s["table_number"]}, session_id=session_id,
+        )
         return {"ok": True, "order_id": oid, "session": _session_view(conn, s)}
 
 
@@ -857,6 +862,11 @@ def _call_waiter(conn, s: dict, reason: str = "") -> bool:
     conn.execute("INSERT INTO waiter_calls (session_id, reason, created_at) VALUES (?, ?, ?)", (s["id"], reason, now_iso()))
     features.announce(conn, s["restaurant_id"], s["table_number"], "waiter", reason=reason)
     restaurant.relay_event(conn, s["restaurant_id"], "waiter_call", {"table": s["table_number"], "reason": reason or "Needs help"})
+    agent_mesh.emit_event(
+        conn, s["restaurant_id"], "@Guest", "@Kavya", "band", "waiter_call",
+        f"Table {s['table_number']} requested waiter: {reason or 'Needs help'}",
+        {"table": s["table_number"], "reason": reason or "Needs help"}, session_id=s["id"],
+    )
     return True
 
 
@@ -873,6 +883,10 @@ def _request_bill(conn, s: dict) -> None:
     conn.execute("UPDATE table_sessions SET status = ? WHERE id = ?", (BILL_REQUESTED, s["id"]))
     s["status"] = BILL_REQUESTED
     features.announce(conn, s["restaurant_id"], s["table_number"], "bill")
+    agent_mesh.emit_event(
+        conn, s["restaurant_id"], "@Kavya", "@Arjun", "finch", "bill_requested",
+        f"Table {s['table_number']} requested bill", {"table": s["table_number"]}, session_id=s["id"],
+    )
 
 
 @route("POST", "/api/session/{session_id:int}/request-bill")
@@ -972,6 +986,11 @@ def _check_payment(link_id: str) -> str:
                 if where:  # only after Cashfree confirmed it
                     features.announce(conn, where["restaurant_id"], where["number"], "paid", amount_paise=pay["amount_paise"])
                     restaurant.relay_bill(conn, pay["session_id"], "upi", pay["amount_paise"])  # Relay AI agent (optional)
+                    agent_mesh.emit_event(
+                        conn, where["restaurant_id"], "@Arjun", "@Maya", "band", "bill_paid",
+                        f"Table {where['number']} settled UPI bill ₹{pay['amount_paise'] // 100}",
+                        {"table": where["number"], "amount_paise": pay["amount_paise"]}, session_id=pay["session_id"],
+                    )
         return "PAID"
     status = str(link.get("link_status", "")).upper()
     if status in ("EXPIRED", "CANCELLED") and pay["status"] == "ACTIVE":
@@ -1178,6 +1197,7 @@ def dashboard(req: Request):
         extras = features.dashboard_extras(conn, rid)
         more = upgrades.dashboard_extras(conn, rid)
         prizes = tablegames.pending_prizes(conn, rid)  # Housie / Lucky Spin prizes waiting to be served
+        mesh = agent_mesh.dashboard_extras(conn, rid)
     return {
         "restaurant": r,
         "tables": tables,
@@ -1186,6 +1206,7 @@ def dashboard(req: Request):
         "server_time": now_iso(),
         **extras,  # announcements (Kannada alerts) and quiz prizes
         **more,    # split-bill progress per table
+        **mesh,    # A2A agent events + sponsor stack status
         "game_prizes": prizes,  # Housie / Lucky Spin prizes to serve (added to the bill at ₹0)
     }
 
@@ -1232,6 +1253,11 @@ def cashier_order_status(req: Request, order_id: int):
         if new == ACCEPTED:
             conn.execute("UPDATE orders SET accepted_by = ? WHERE id = ?", (who["label"], order_id))
         restaurant.on_order_status(conn, o, new, s["restaurant_id"], s["table_number"])  # 3: kitchen TV
+        agent_mesh.emit_event(
+            conn, s["restaurant_id"], "@Chef", "@KitchenTV", "finch", f"order_{new.lower()}",
+            f"Table {s['table_number']} order #{order_id} -> {new}",
+            {"order_id": order_id, "status": new}, session_id=o["session_id"],
+        )
     return {"ok": True}
 
 
@@ -1332,3 +1358,5 @@ from . import store  # noqa: E402  (supermarket mode and meal planner)
 from . import restaurant  # noqa: E402  (kitchen TV, staff + waiter portal, game rooms, daily report)
 from . import tablegames  # noqa: E402  (Bill Roulette, Housie, Lucky Spin, game prizes)
 from . import storage  # noqa: E402  (restaurant storage room finder)
+from . import agent_mesh  # noqa: E402  (Finch skills, A2A gateway, Band/Lyzr/AdaL/Agent37 mesh)
+from . import adal_ops  # noqa: E402  (AdaL Action Copilot: shift ops + confirm-token gate)

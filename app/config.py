@@ -126,6 +126,30 @@ FEATURE_TIPS = _flag("FEATURE_TIPS", False)                      # guests can ad
 FEATURE_MERGE_TABLES = _flag("FEATURE_MERGE_TABLES", False)      # merge two tables for a big group
 FEATURE_DAILY_REPORT = _flag("FEATURE_DAILY_REPORT", False)      # daily report: CSV download + printable PDF
 
+# Multi-Agent Hackathon Stack (BAND, AdaL, Finch, Lyzr, Agent37)
+FEATURE_AGENT_MESH = _flag("FEATURE_AGENT_MESH", False)          # A2A mesh, Finch skills, Band/Lyzr/AdaL/Agent37 telemetry
+FINCH_SKILLS_DIR = Path(os.getenv("FINCH_SKILLS_DIR", str(BASE_DIR / ".finch" / "skills")))
+
+BAND_API_KEY = os.getenv("BAND_API_KEY", "").strip()
+BAND_API_URL = os.getenv("BAND_API_URL", "https://app.band.ai/api/v1").strip().rstrip("/")
+BAND_ROOM_ID = os.getenv("BAND_ROOM_ID", "").strip()
+BAND_BRIDGE_WEBHOOK = os.getenv("BAND_BRIDGE_WEBHOOK", "").strip()
+
+LYZR_API_KEY = os.getenv("LYZR_API_KEY", "").strip()
+LYZR_API_URL = os.getenv("LYZR_API_URL", "https://agent-prod.studio.lyzr.ai/v3/inference/chat/").strip()
+LYZR_MANAGER_AGENT_ID = os.getenv("LYZR_MANAGER_AGENT_ID", "").strip()
+LYZR_RAG_AGENT_ID = os.getenv("LYZR_RAG_AGENT_ID", "").strip()
+LYZR_USER_ID = os.getenv("LYZR_USER_ID", "bolo-dukaan-mesh").strip()
+
+AGENT37_API_KEY = os.getenv("AGENT37_API_KEY", "").strip()
+AGENT37_API_URL = os.getenv("AGENT37_API_URL", "https://api.agent37.com/v1").strip().rstrip("/")
+AGENT37_HERMES_URL = os.getenv("AGENT37_HERMES_URL", "").strip().rstrip("/")
+AGENT37_HERMES_KEY = os.getenv("AGENT37_HERMES_KEY", "").strip()
+AGENT37_BASE_INSTANCE_ID = os.getenv("AGENT37_BASE_INSTANCE_ID", "").strip()
+
+ADAL_ENABLED = _flag("ADAL_ENABLED", False)
+ADAL_WORKSPACE = os.getenv("ADAL_WORKSPACE", str(BASE_DIR)).strip()
+
 
 def gemini_ready() -> bool:
     return bool(GEMINI_API_KEY)
@@ -145,6 +169,36 @@ def ai_provider() -> str:
 
 def cashfree_ready() -> bool:
     return bool(CASHFREE_APP_ID and CASHFREE_SECRET_KEY)
+
+
+def finch_ready() -> bool:
+    return FINCH_SKILLS_DIR.exists() and any(FINCH_SKILLS_DIR.glob("*/SKILL.md"))
+
+
+def band_ready() -> bool:
+    return bool(BAND_API_KEY and BAND_ROOM_ID) or bool(BAND_BRIDGE_WEBHOOK)
+
+
+def lyzr_ready() -> bool:
+    return bool(LYZR_API_KEY and (LYZR_MANAGER_AGENT_ID or LYZR_RAG_AGENT_ID))
+
+
+def agent37_ready() -> bool:
+    return bool(AGENT37_API_KEY) or bool(AGENT37_HERMES_URL and AGENT37_HERMES_KEY)
+
+
+def adal_ready() -> bool:
+    return bool(ADAL_ENABLED)
+
+
+def sponsor_status() -> dict:
+    return {
+        "finch": {"ready": finch_ready(), "mode": "skills+minitools" if finch_ready() else "off"},
+        "band": {"ready": band_ready(), "mode": "cloud" if band_ready() else "local-a2a"},
+        "lyzr": {"ready": lyzr_ready(), "mode": "studio-v3" if lyzr_ready() else "local-rag-rai"},
+        "adal": {"ready": adal_ready(), "mode": "sdk-policy" if adal_ready() else "confirm-gate"},
+        "agent37": {"ready": agent37_ready(), "mode": "sandbox+hermes" if agent37_ready() else "local-sla"},
+    }
 
 
 def features() -> dict:
@@ -183,6 +237,8 @@ def features() -> dict:
         "floor_ai": FEATURE_FLOOR_PLAN and FEATURE_FLOOR_AI and gemini_ready(),
         "relay": FEATURE_RELAY and bool(RELAY_WEBHOOK_URL),
         "daily_report": FEATURE_DAILY_REPORT,
+        "agent_mesh": FEATURE_AGENT_MESH,
+        "sponsors": sponsor_status() if FEATURE_AGENT_MESH else None,
         "online_payment": cashfree_ready(),
         "ai_provider": ai_provider(),
     }

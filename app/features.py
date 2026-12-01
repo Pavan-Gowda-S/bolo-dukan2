@@ -314,6 +314,32 @@ def voice(req: Request, session_id: int):
     if not transcript:
         return _friendly("I didn't catch anything. Please try again, or tap to order.")
 
+    trace_id = None
+    trace_hops: list[dict] = []
+    if config.FEATURE_AGENT_MESH:
+        from . import agent_mesh
+        trace_id = agent_mesh.new_trace_id()
+        guard = agent_mesh.guardrail_check(transcript)
+        with db() as conn:
+            h1 = agent_mesh.emit_event(
+                conn, s["restaurant_id"], "@Guest", "@Kavya", "band", "voice_listen",
+                f"Table {s['table_number']} spoke ({lang})", {"transcript": transcript[:120]},
+                session_id=session_id, trace_id=trace_id,
+            )
+            if h1:
+                trace_hops.append(h1)
+            if guard["blocked"]:
+                h2 = agent_mesh.emit_event(
+                    conn, s["restaurant_id"], "@Kavya", "@Ravi", "lyzr", "rai_block",
+                    guard["reason"], {"matched": guard.get("matched", "")},
+                    session_id=session_id, trace_id=trace_id, status="blocked",
+                )
+                if h2:
+                    trace_hops.append(h2)
+                blocked_out = _friendly(guard["reason"], transcript, lang)
+                blocked_out["agent_trace"] = trace_hops
+                return blocked_out
+
     names = [it["name"] for it in menu if it.get("available", 1)]
     try:
         data = ai.chat_json([{"role": "system", "content": INTENT_PROMPT.replace("{MENU_NAMES}", "; ".join(names))},
@@ -397,8 +423,33 @@ def voice(req: Request, session_id: int):
         if unavailable:
             reply_en += f" Not available today: {', '.join(unavailable)}."
     else:
-        out = _proposal("unknown", [], ok=False)
-        reply_en = "Sorry, I didn't understand. You can say dishes like '2 masala dosa and 1 filter coffee'."
+        diet = None
+        if config.FEATURE_AGENT_MESH:
+            from . import agent_mesh
+            diet = agent_mesh.answer_dietary_query(menu, transcript)
+        if diet is not None:
+            names_txt = ", ".join(x["name"] for x in diet["matched"])
+            out = _proposal("dietary_rag", [], ok=bool(diet["matched"]), diet_matches=diet["matched"])
+            reply_en = (f"Here are matching dishes from our menu: {names_txt}."
+                        if diet["matched"] else "No available dishes matched all of those dietary constraints.")
+        else:
+            out = _proposal("unknown", [], ok=False)
+            reply_en = "Sorry, I didn't understand. You can say dishes like '2 masala dosa and 1 filter coffee'."
+
+    if config.FEATURE_AGENT_MESH and trace_id:
+        from . import agent_mesh
+        target_agent = "@Arjun" if intent in ("request_bill", "split_bill") else ("@Chef" if intent in ("add_items", "budget_order") else "@Ravi")
+        platform = "finch" if intent in ("add_items", "budget_order", "split_bill") else ("lyzr" if out.get("intent") == "dietary_rag" else "band")
+        with db() as conn:
+            h_end = agent_mesh.emit_event(
+                conn, s["restaurant_id"], "@Ravi", target_agent, platform, f"voice_{out.get('intent', intent)}",
+                f"Table {s['table_number']}: {reply_en[:140]}",
+                {"intent": out.get("intent", intent), "total_paise": out.get("total_paise", 0)},
+                session_id=session_id, trace_id=trace_id,
+            )
+            if h_end:
+                trace_hops.append(h_end)
+        out["agent_trace"] = trace_hops
 
     reply_text, reply_audio = _localise(reply_en, lang)
     out.update(transcript=transcript, language=lang, reply_text=reply_text, reply_text_en=reply_en, reply_audio=reply_audio)

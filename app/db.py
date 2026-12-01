@@ -363,6 +363,21 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS staff_tables (
                 staff_id INTEGER NOT NULL REFERENCES staff(id), table_id INTEGER NOT NULL REFERENCES tables(id),
                 PRIMARY KEY (staff_id, table_id));
+            CREATE TABLE IF NOT EXISTS agent_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                restaurant_id INTEGER NOT NULL REFERENCES restaurants(id),
+                session_id INTEGER,
+                trace_id TEXT NOT NULL,
+                from_agent TEXT NOT NULL,
+                to_agent TEXT NOT NULL,
+                platform TEXT NOT NULL DEFAULT 'local',
+                action TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                payload_json TEXT NOT NULL DEFAULT '{}',
+                status TEXT NOT NULL DEFAULT 'ok',
+                created_at TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_agent_events_rest ON agent_events(restaurant_id, id DESC);
+            CREATE INDEX IF NOT EXISTS idx_agent_events_trace ON agent_events(trace_id, id);
         """)
         if "accepted_at" not in order_cols:
             conn.execute("ALTER TABLE orders ADD COLUMN accepted_at TEXT")

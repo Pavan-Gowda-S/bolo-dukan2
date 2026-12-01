@@ -1,0 +1,34 @@
+{
+  "skills": [
+    {
+      "name": "bolo-menu-matcher",
+      "description": "Match spoken multilingual restaurant order phrases deterministically against DB menu prices in paise.",
+      "url": "/.finch/skills/menu-matcher/SKILL.md",
+      "script": ".finch/skills/menu-matcher/scripts/match_menu.py"
+    },
+    {
+      "name": "bolo-budget-architect",
+      "description": "Build guaranteed-within-budget multi-course restaurant baskets without AI arithmetic.",
+      "url": "/.finch/skills/budget-architect/SKILL.md",
+      "script": ".finch/skills/budget-architect/scripts/build_basket.py"
+    },
+    {
+      "name": "bolo-bill-splitter",
+      "description": "Split table bills equally or per phone with exact integer-paise conservation.",
+      "url": "/.finch/skills/bill-splitter/SKILL.md",
+      "script": ".finch/skills/bill-splitter/scripts/split_bill.py"
+    },
+    {
+      "name": "bolo-sales-auditor",
+      "description": "Compute verified-only daily revenue, UPI vs cash share, and top paid items.",
+      "url": "/.finch/skills/sales-auditor/SKILL.md",
+      "script": ".finch/skills/sales-auditor/scripts/audit_sales.py"
+    },
+    {
+      "name": "bolo-kitchen-dispatcher",
+      "description": "Generate deterministic Kannada/English kitchen alerts and >15m SLA escalation flags.",
+      "url": "/.finch/skills/kitchen-dispatcher/SKILL.md",
+      "script": ".finch/skills/kitchen-dispatcher/scripts/format_ticket.py"
+    }
+  ]
+}

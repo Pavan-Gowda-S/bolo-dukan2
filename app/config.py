@@ -61,7 +61,7 @@ RELAY_WEBHOOK_URL = os.getenv("RELAY_WEBHOOK_URL", "").strip()
 
 # Gemini
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip()
 GEMINI_VISION_MODEL = os.getenv("GEMINI_VISION_MODEL", "").strip()  # optional: model for reading floor plans
 GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts").strip()
 GEMINI_TTS_VOICE = os.getenv("GEMINI_TTS_VOICE", "Kore").strip()
@@ -89,45 +89,45 @@ CASHFREE_BASE = (
 )
 CASHFREE_API_VERSION = "2023-08-01"
 
-# Phase 2 switches: all OFF unless .env turns them on. With every switch off the site works as working-v1.
-FEATURE_KANNADA_ALERTS = _flag("FEATURE_KANNADA_ALERTS", False)  # spoken alerts on the dashboard
+# Feature switches: ON by default (matching .env.example) so Paper Menu, 3D Floor, Kitchen TV, Games & Agent Mesh work out of the box; set any flag to false in .env to disable.
+FEATURE_KANNADA_ALERTS = _flag("FEATURE_KANNADA_ALERTS", True)   # spoken alerts on the dashboard
 FEATURE_GEMINI_TTS = _flag("FEATURE_GEMINI_TTS", True)           # allow Gemini voice if Sarvam is missing
-FEATURE_VOICE_ORDER = _flag("FEATURE_VOICE_ORDER", False)        # mic button at the table
-FEATURE_MENU_PHOTO = _flag("FEATURE_MENU_PHOTO", False)          # menu photo / PDF during setup
-FEATURE_BUDGET_ORDER = _flag("FEATURE_BUDGET_ORDER", False)      # "Rs 800, dinner for 4" (no AI needed)
-FEATURE_VOICE_ACTIONS = _flag("FEATURE_VOICE_ACTIONS", False)    # voice "bill" / "waiter"
-FEATURE_TABLE_QUIZ = _flag("FEATURE_TABLE_QUIZ", False)          # live quiz between tables (no AI)
-FEATURE_SALES_SUMMARY = _flag("FEATURE_SALES_SUMMARY", False)    # A1: today's sales strip + bills list
-FEATURE_SPLIT_BILL = _flag("FEATURE_SPLIT_BILL", False)          # A2: split the bill, one Cashfree link per share
-FEATURE_OWNER_VOICE = _flag("FEATURE_OWNER_VOICE", False)        # A3: owner asks "today's sales?" by voice
-FEATURE_SUPERMARKET = _flag("FEATURE_SUPERMARKET", False)        # B0/B1: supermarket business type
-FEATURE_MEAL_PLANNER = _flag("FEATURE_MEAL_PLANNER", False)      # B2: AI meal planner for supermarket customers
-FEATURE_NUTRITION = _flag("FEATURE_NUTRITION", False)            # calories/protein on menu dishes (computed)
-FEATURE_PHOTOS = _flag("FEATURE_PHOTOS", False)                  # real food/grocery photos (Wikimedia Commons)
+FEATURE_VOICE_ORDER = _flag("FEATURE_VOICE_ORDER", True)         # mic button at the table
+FEATURE_MENU_PHOTO = _flag("FEATURE_MENU_PHOTO", True)           # menu photo / PDF during setup
+FEATURE_BUDGET_ORDER = _flag("FEATURE_BUDGET_ORDER", True)       # "Rs 800, dinner for 4" (no AI needed)
+FEATURE_VOICE_ACTIONS = _flag("FEATURE_VOICE_ACTIONS", True)     # voice "bill" / "waiter"
+FEATURE_TABLE_QUIZ = _flag("FEATURE_TABLE_QUIZ", True)           # live quiz between tables (no AI)
+FEATURE_SALES_SUMMARY = _flag("FEATURE_SALES_SUMMARY", True)     # A1: today's sales strip + bills list
+FEATURE_SPLIT_BILL = _flag("FEATURE_SPLIT_BILL", True)           # A2: split the bill, one Cashfree link per share
+FEATURE_OWNER_VOICE = _flag("FEATURE_OWNER_VOICE", True)         # A3: owner asks "today's sales?" by voice
+FEATURE_SUPERMARKET = _flag("FEATURE_SUPERMARKET", True)         # B0/B1: supermarket business type
+FEATURE_MEAL_PLANNER = _flag("FEATURE_MEAL_PLANNER", True)       # B2: AI meal planner for supermarket customers
+FEATURE_NUTRITION = _flag("FEATURE_NUTRITION", True)             # calories/protein on menu dishes (computed)
+FEATURE_PHOTOS = _flag("FEATURE_PHOTOS", True)                   # real food/grocery photos (Wikimedia Commons)
 FEATURE_MENU_PREVIEW = _flag("FEATURE_MENU_PREVIEW", True)       # 1: browse the menu before the table is approved
 FEATURE_SEATS = _flag("FEATURE_SEATS", True)                     # 6: chairs per table
-FEATURE_DISH_DETAILS = _flag("FEATURE_DISH_DETAILS", False)      # 4: dish details sheet with nutrition
-FEATURE_KITCHEN_TV = _flag("FEATURE_KITCHEN_TV", False)          # 3: big-screen kitchen display
-FEATURE_STAFF = _flag("FEATURE_STAFF", False)                    # 2: waiter accounts + waiter portal
-FEATURE_GAME_ROOMS = _flag("FEATURE_GAME_ROOMS", False)          # 5: private trivia room for one table
-FEATURE_FLOOR_PLAN = _flag("FEATURE_FLOOR_PLAN", False)          # 7: floor plan from a blueprint
-FEATURE_FLOOR_AI = _flag("FEATURE_FLOOR_AI", False)              # read an uploaded blueprint with Gemini vision
+FEATURE_DISH_DETAILS = _flag("FEATURE_DISH_DETAILS", True)       # 4: dish details sheet with nutrition
+FEATURE_KITCHEN_TV = _flag("FEATURE_KITCHEN_TV", True)           # 3: big-screen kitchen display
+FEATURE_STAFF = _flag("FEATURE_STAFF", True)                     # 2: waiter accounts + waiter portal
+FEATURE_GAME_ROOMS = _flag("FEATURE_GAME_ROOMS", True)           # 5: private trivia room for one table
+FEATURE_FLOOR_PLAN = _flag("FEATURE_FLOOR_PLAN", True)           # 7: floor plan from a blueprint
+FEATURE_FLOOR_AI = _flag("FEATURE_FLOOR_AI", True)               # read an uploaded blueprint with Gemini vision
 FEATURE_RELAY = _flag("FEATURE_RELAY", False)                    # send events to a Relay.app AI agent (RELAY_WEBHOOK_URL)
-FEATURE_ROULETTE = _flag("FEATURE_ROULETTE", False)              # Bill Roulette: the table finds out who pays
-FEATURE_HOUSIE = _flag("FEATURE_HOUSIE", False)                  # live Housie (tambola) for the whole restaurant
-FEATURE_LUCKY_SPIN = _flag("FEATURE_LUCKY_SPIN", False)          # spin-the-wheel unlocked by spending
-FEATURE_AISLE_FINDER = _flag("FEATURE_AISLE_FINDER", False)      # supermarket: 3D store map showing the product's aisle
-FEATURE_STORAGE_FINDER = _flag("FEATURE_STORAGE_FINDER", False)  # restaurant: 3D storage room map (covers, utensils, vegetables…)
+FEATURE_ROULETTE = _flag("FEATURE_ROULETTE", True)               # Bill Roulette: the table finds out who pays
+FEATURE_HOUSIE = _flag("FEATURE_HOUSIE", True)                   # live Housie (tambola) for the whole restaurant
+FEATURE_LUCKY_SPIN = _flag("FEATURE_LUCKY_SPIN", True)           # spin-the-wheel unlocked by spending
+FEATURE_AISLE_FINDER = _flag("FEATURE_AISLE_FINDER", True)       # supermarket: 3D store map showing the product's aisle
+FEATURE_STORAGE_FINDER = _flag("FEATURE_STORAGE_FINDER", True)   # restaurant: 3D storage room map (covers, utensils, vegetables…)
 try:
     LUCKY_SPIN_MIN_PAISE = max(0, int(float(os.getenv("LUCKY_SPIN_MIN_RUPEES", "300")) * 100))
 except ValueError:
     LUCKY_SPIN_MIN_PAISE = 30000
-FEATURE_TIPS = _flag("FEATURE_TIPS", False)                      # guests can add a tip to the UPI payment
-FEATURE_MERGE_TABLES = _flag("FEATURE_MERGE_TABLES", False)      # merge two tables for a big group
-FEATURE_DAILY_REPORT = _flag("FEATURE_DAILY_REPORT", False)      # daily report: CSV download + printable PDF
+FEATURE_TIPS = _flag("FEATURE_TIPS", True)                       # guests can add a tip to the UPI payment
+FEATURE_MERGE_TABLES = _flag("FEATURE_MERGE_TABLES", True)       # merge two tables for a big group
+FEATURE_DAILY_REPORT = _flag("FEATURE_DAILY_REPORT", True)       # daily report: CSV download + printable PDF
 
 # Multi-Agent Hackathon Stack (BAND, AdaL, Finch, Lyzr, Agent37)
-FEATURE_AGENT_MESH = _flag("FEATURE_AGENT_MESH", False)          # A2A mesh, Finch skills, Band/Lyzr/AdaL/Agent37 telemetry
+FEATURE_AGENT_MESH = _flag("FEATURE_AGENT_MESH", True)           # A2A mesh, Finch skills, Band/Lyzr/AdaL/Agent37 telemetry
 FINCH_SKILLS_DIR = Path(os.getenv("FINCH_SKILLS_DIR", str(BASE_DIR / ".finch" / "skills")))
 
 BAND_API_KEY = os.getenv("BAND_API_KEY", "").strip()

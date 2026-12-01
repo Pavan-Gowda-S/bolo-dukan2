@@ -57,7 +57,8 @@ def export_kb(
 
     for it in items:
         price_rs = int(it.get("price_paise") or 0) / 100.0
-        veg_label = "Vegetarian" if it.get("is_veg", 1) else "Non-Vegetarian"
+        raw_veg = it.get("is_veg")
+        veg_label = "Non-Vegetarian" if raw_veg == 0 else ("Vegetarian" if raw_veg == 1 else "Vegetarian / Unspecified")
         avail_label = "Available" if it.get("available", 1) else "Out of Stock"
         allergens = str(it.get("allergens") or "None listed").strip() or "None listed"
         kcal = it.get("kcal")

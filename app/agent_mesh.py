@@ -153,6 +153,37 @@ def answer_dietary_query(menu: list[dict], query: str) -> dict | None:
     return lyzr_client.query_menu_rag(menu, query)
 
 
+def sync_menu_kb_async(restaurant_id: int) -> None:
+    """Refresh local `data/lyzr_kb/` and optionally push to Lyzr Studio RAG in the background."""
+    import os
+    if not config.FEATURE_AGENT_MESH or os.getenv("PYTEST_CURRENT_TEST"):
+        return
+
+    def _run() -> None:
+        try:
+            from scripts.export_lyzr_kb import export_kb, sync_kb_to_lyzr
+            from pathlib import Path
+            with db() as conn:
+                res = export_kb(conn, restaurant_id=None)
+                if config.LYZR_API_KEY and config.LYZR_RAG_ID:
+                    sync_kb_to_lyzr(Path(res["markdown_path"]))
+                emit_event(
+                    conn,
+                    restaurant_id,
+                    "@Owner",
+                    "@Ravi",
+                    "lyzr",
+                    "menu_kb_sync",
+                    f"Synced {res.get('count', 0)} SQLite dish(es) to Lyzr RAG KB",
+                    {"count": res.get("count", 0)},
+                    sync_band=False,
+                )
+        except Exception:
+            pass
+
+    threading.Thread(target=_run, name="lyzr-kb-sync", daemon=True).start()
+
+
 def _forward_band_async(event_doc: dict) -> None:
     """Mirror an A2A hop asynchronously into BAND via app.band_bridge when configured."""
     if not config.band_ready():

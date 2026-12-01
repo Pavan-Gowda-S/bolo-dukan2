@@ -15,31 +15,45 @@ class GeminiError(Exception):
     pass
 
 
+FALLBACK_MODELS = ("gemini-3.5-flash", "gemini-3.5-flash-lite")
+
+
+def _generate_once(model: str, body: dict, headers: dict, timeout: float) -> tuple[int, dict | str]:
+    url = f"{API_ROOT}/{model}:generateContent"
+    status, data = request("POST", url, body, headers, timeout)
+    if status == 400:
+        # Some models reject optional settings (thinking budget, schema). Retry plainly.
+        gen = dict(body.get("generationConfig") or {})
+        changed = False
+        for key in ("thinkingConfig", "responseSchema"):
+            if key in gen:
+                gen.pop(key)
+                changed = True
+        if changed:
+            status, data = request("POST", url, {**body, "generationConfig": gen}, headers, timeout)
+    return status, data
+
+
 def _generate(model: str, body: dict, timeout: float = 45) -> dict:
     if not config.gemini_ready():
         raise GeminiError("Gemini is not set up. Add GEMINI_API_KEY to .env.")
-    url = f"{API_ROOT}/{model}:generateContent"
     headers = {"x-goog-api-key": config.GEMINI_API_KEY}
-    try:
-        status, data = request("POST", url, body, headers, timeout)
-        if status == 400:
-            # Some models reject optional settings (thinking budget, schema). Retry plainly.
-            gen = dict(body.get("generationConfig") or {})
-            changed = False
-            for key in ("thinkingConfig", "responseSchema"):
-                if key in gen:
-                    gen.pop(key)
-                    changed = True
-            if changed:
-                status, data = request("POST", url, {**body, "generationConfig": gen}, headers, timeout)
-    except NetError:
-        raise GeminiError("Could not reach Gemini. Check the internet and try again.")
-    if status >= 300 or not isinstance(data, dict):
-        msg = data.get("error", {}).get("message", "") if isinstance(data, dict) else str(data)[:300]
-        if status in (401, 403):
-            msg = "the API key was refused. Check GEMINI_API_KEY in .env. " + msg
-        raise GeminiError(f"Gemini error ({status}): {msg}")
-    return data
+    candidates = [model] + [m for m in FALLBACK_MODELS if m != model and "tts" not in model]
+    status, data = 500, {}
+    for idx, m in enumerate(candidates):
+        try:
+            status, data = _generate_once(m, body, headers, timeout)
+        except NetError:
+            raise GeminiError("Could not reach Gemini. Check the internet and try again.")
+        if status < 300 and isinstance(data, dict):
+            return data
+        # Retry with next fallback only on deprecated/unavailable model (404) or transient overload (429/503)
+        if status not in (404, 429, 503) or idx == len(candidates) - 1:
+            break
+    msg = data.get("error", {}).get("message", "") if isinstance(data, dict) else str(data)[:300]
+    if status in (401, 403):
+        msg = "the API key was refused. Check GEMINI_API_KEY in .env. " + msg
+    raise GeminiError(f"Gemini error ({status}): {msg}")
 
 
 def _text_of(response: dict) -> str:

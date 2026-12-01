@@ -551,6 +551,7 @@ def owner_menu_add(req: Request):
              it["available"], it["photo_url"]),
         ).lastrowid
         _save_details(conn, new_id, details)
+    agent_mesh.sync_menu_kb_async(owner["restaurant_id"])
     return {"ok": True, "id": new_id}
 
 
@@ -570,6 +571,7 @@ def owner_menu_edit(req: Request, item_id: int):
         if cur.rowcount == 0:
             raise HTTPError(404, "Menu item not found")
         _save_details(conn, item_id, details)
+    agent_mesh.sync_menu_kb_async(owner["restaurant_id"])
     return {"ok": True}
 
 
@@ -579,6 +581,7 @@ def owner_menu_delete(req: Request, item_id: int):
     with db() as conn:
         conn.execute("UPDATE menu_items SET deleted = 1 WHERE id = ? AND restaurant_id = ?",
                      (item_id, owner["restaurant_id"]))
+    agent_mesh.sync_menu_kb_async(owner["restaurant_id"])
     return {"ok": True}
 
 
@@ -599,6 +602,7 @@ def owner_menu_bulk(req: Request):
                 (owner["restaurant_id"], it["name"], it["name_local"], it["category"], it["price_paise"]),
             ).lastrowid
             _save_details(conn, new_id, details)
+    agent_mesh.sync_menu_kb_async(owner["restaurant_id"])
     return {"ok": True, "added": len(clean)}
 
 
@@ -649,6 +653,7 @@ def owner_menu_csv(req: Request):
                 details = {}
             _save_details(conn, new_id, details)
             added += 1
+    agent_mesh.sync_menu_kb_async(owner["restaurant_id"])
     return {"ok": True, "added": added, "skipped": skipped}
 
 

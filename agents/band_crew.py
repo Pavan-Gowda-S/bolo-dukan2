@@ -207,7 +207,7 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
         return yaml.safe_load(fh) or {}
 
 
-def build_agents(cfg: dict[str, Any], model: str = "gemini-2.5-flash") -> list[Agent]:
+def build_agents(cfg: dict[str, Any], model: str = "gemini-3.5-flash") -> list[Agent]:
     band_cfg = cfg.get("band", {})
     agents_cfg = cfg.get("agents", {})
     ws_url = band_cfg.get("ws_url") or os.getenv("BAND_WS_URL")
@@ -331,7 +331,7 @@ def self_check(cfg: dict[str, Any], model: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Bolo Dukaan BAND agent crew")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
-    parser.add_argument("--model", default=os.getenv("BAND_GEMINI_MODEL", "gemini-2.5-flash"))
+    parser.add_argument("--model", default=os.getenv("BAND_GEMINI_MODEL", "gemini-3.5-flash"))
     parser.add_argument("--check", action="store_true", help="Validate config & tools without connecting")
     args = parser.parse_args()
 

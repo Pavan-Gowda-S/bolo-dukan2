@@ -139,6 +139,8 @@ LYZR_API_KEY = os.getenv("LYZR_API_KEY", "").strip()
 LYZR_API_URL = os.getenv("LYZR_API_URL", "https://agent-prod.studio.lyzr.ai/v3/inference/chat/").strip()
 LYZR_MANAGER_AGENT_ID = os.getenv("LYZR_MANAGER_AGENT_ID", "").strip()
 LYZR_RAG_AGENT_ID = os.getenv("LYZR_RAG_AGENT_ID", "").strip()
+LYZR_RAG_ID = os.getenv("LYZR_RAG_ID", "").strip()
+LYZR_RAG_URL = os.getenv("LYZR_RAG_URL", "https://rag-prod.studio.lyzr.ai/v3").strip().rstrip("/")
 LYZR_USER_ID = os.getenv("LYZR_USER_ID", "bolo-dukaan-mesh").strip()
 
 AGENT37_API_KEY = os.getenv("AGENT37_API_KEY", "").strip()

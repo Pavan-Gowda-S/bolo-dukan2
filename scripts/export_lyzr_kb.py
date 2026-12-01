@@ -20,7 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app import config  # noqa: E402
 from app.db import db, init_db  # noqa: E402
+from app.net import NetError, request as http_request  # noqa: E402
 
 
 def export_kb(
@@ -109,15 +111,39 @@ def export_kb(
     }
 
 
+def sync_kb_to_lyzr(md_path: Path, *, rag_id: str | None = None) -> dict[str, Any]:
+    """Upload the exported Markdown KB directly to Lyzr Studio RAG (`/v3/train/text/`)."""
+    target_rag = (rag_id or config.LYZR_RAG_ID).strip()
+    if not (config.LYZR_API_KEY and target_rag):
+        return {"ok": False, "error": "LYZR_API_KEY and LYZR_RAG_ID are required"}
+    text = md_path.read_text(encoding="utf-8")
+    url = f"{config.LYZR_RAG_URL}/train/text/?rag_id={target_rag}"
+    try:
+        status, data = http_request(
+            "POST",
+            url,
+            {"data": [{"text": text, "source": md_path.name}]},
+            {"x-api-key": config.LYZR_API_KEY},
+            timeout=25.0,
+        )
+        return {"ok": status < 400, "status": status, "rag_id": target_rag, "response": data}
+    except NetError as exc:
+        return {"ok": False, "rag_id": target_rag, "error": str(exc)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Export Bolo Dukaan SQLite menu for Lyzr Knowledge Base.")
     parser.add_argument("--restaurant-id", type=int, default=None)
     parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument("--sync-lyzr", action="store_true", help="Train exported Markdown KB into Lyzr RAG.")
+    parser.add_argument("--rag-id", type=str, default=None, help="Override LYZR_RAG_ID when syncing.")
     args = parser.parse_args()
 
     init_db()
     with db() as conn:
         res = export_kb(conn, restaurant_id=args.restaurant_id, out_dir=args.out_dir)
+    if args.sync_lyzr:
+        res["lyzr_sync"] = sync_kb_to_lyzr(Path(res["markdown_path"]), rag_id=args.rag_id)
     print(json.dumps(res, indent=2))
     return 0
 

@@ -2,7 +2,227 @@
 
 <img src="docs/assets/hero.svg" width="100%" alt="Bolo Dukaan: a live 3D restaurant floor where tables light up as guests order, pay and play">
 
-# Bolo Dukaan for Restaurants
+# Bolo Dukaan 2 · Multi-Agent Restaurant OS
+
+**One Voice Command. Five Autonomous Agents. Zero Hallucinated Rupees.**
+
+[![iDev Diwali Hackathon](https://img.shields.io/badge/iDev%20Hackathon-Voice%20%C2%B7%20Listen%20%26%20Act-FF6B00?style=for-the-badge)](https://github.com/Pavan-Gowda-S/bolo-dukan2)
+[![BAND](https://img.shields.io/badge/BAND-Multi--Agent%20Room-6366F1?style=for-the-badge)](https://www.band.ai/)
+[![Finch](https://img.shields.io/badge/Finch-5%20AgentSkills-0EA5E9?style=for-the-badge)](https://www.finchtech.ai/)
+[![Lyzr](https://img.shields.io/badge/Lyzr-Studio%20v3%20RAG%20%2B%20RAI-10B981?style=for-the-badge)](https://www.lyzr.ai/)
+[![AdaL](https://img.shields.io/badge/AdaL-Shift%20Copilot-EC4899?style=for-the-badge)](https://adalagent.ai/)
+[![Agent37](https://img.shields.io/badge/Agent37-Hermes%20SLA-8B5CF6?style=for-the-badge)](https://www.agent37.com/)
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Sarvam AI](https://img.shields.io/badge/Voice%20%26%20AI-Sarvam%20AI-FF6B00)
+![Cashfree](https://img.shields.io/badge/Payments-Cashfree%20UPI-6A1B9A)
+![Tests](https://img.shields.io/badge/pytest-108%20passing-16A34A?logo=pytest&logoColor=white)
+![License](https://img.shields.io/badge/License-Apache%202.0-blue)
+
+<br>
+
+> **Dedicated Hackathon Edition (`Pavan-Gowda-S/bolo-dukan2`):** Built on top of the production [Bolo Dukaan](https://github.com/Pavan-Gowda-S/bolo-dukan) QR dining OS, this repository wires **all 5 iDev sponsor stacks** (**BAND, Finch, Lyzr, AdaL, Agent37**) into one verifiable **Listen -> Guard -> Skill -> Confirm -> Escalate** hospitality mesh where every rupee stays locked in SQLite.
+
+</div>
+
+---
+
+## 🏆 iDev Diwali Hackathon · How Every Sponsor Stack Powers Bolo Dukaan
+
+In a real restaurant, AI hallucinating a ₹100 Masala Dosa as ₹1 or freeing an unpaid table causes real financial loss. Instead of bolting sponsors onto toy endpoints, **each of the 5 sponsor platforms owns one strict responsibility** in the live dining loop:
+
+```mermaid
+flowchart LR
+    V["🎙️ Guest / Owner Voice<br/>Kannada · Hindi · English"] --> K["🕸️ @Kavya · BAND Crew<br/>band-sdk WebSocket Room"]
+    K --> R["🛡️ @Ravi · Lyzr Studio v3<br/>RAI Guardrail + Dietary RAG"]
+    R -- "Blocked (Price Tamper / Injection)" --> X["🚫 403 / RAI Reject<br/>Zero DB Mutation"]
+    R -- "Safe Intent" --> F["🛠️ @Chef & @Arjun · Finch<br/>5 Portable AgentSkills + Minitools"]
+    F --> S[("🗄️ SQLite Ledger<br/>Locked INR Paise + Cashfree")]
+    K -- "Owner Shift Command" --> A["🤝 AdaL Copilot (@bolo-shift-ops)<br/>Two-Phase confirm_token Gate"]
+    A -- "Confirmed by Owner" --> S
+    S -- "Order / Call > 15m Overdue" --> H["⚡ @Maya · Agent37 Hermes<br/>Autonomous SLA Escalation"]
+```
+
+### Live "Listen & Act" Choreography Across Agents
+
+```mermaid
+sequenceDiagram
+    actor G as Guest / Owner
+    participant KV as "@Kavya (Sarvam + BAND)"
+    participant RV as "@Ravi (Lyzr Studio v3)"
+    participant FN as "@Chef / @Arjun (Finch)"
+    participant AD as "AdaL (@bolo-shift-ops)"
+    participant A37 as "@Maya (Agent37 Hermes)"
+    participant DB as "SQLite + Cashfree"
+
+    G->>KV: Speaks "2 Masala Dosa, 1 Filter Coffee" or asks vegan dishes
+    KV->>RV: Pre-screens via Lyzr RAI guardrail + Menu RAG KB
+    alt Prompt injection or price override
+        RV-->>G: Blocked cleanly ("Prices are locked to SQLite")
+    else Verified restaurant intent
+        RV->>FN: Invokes bolo-menu-matcher / budget-architect / bill-splitter
+        FN->>DB: Reads exact paise totals and writes audited event trace
+        FN-->>KV: Broadcasts ticket + spoken Kannada/Hindi/English reply via BAND
+    end
+    Note over G,AD: Owner voice shift ops ("cash settle" / "free table 3")
+    G->>AD: Requests shift mutation via /api/adal/ops
+    AD-->>G: Stages single-use 90s confirm_token proposal (zero DB write yet)
+    G->>AD: Taps Confirm with confirm_token
+    AD->>DB: Executes verified state transition & logs BAND/mesh trace
+    Note over DB,A37: Background SLA Monitor (/api/agent-mesh/sla-scan)
+    DB->>A37: Overdue order or waiter call (>15m) triggers Hermes escalation
+```
+
+---
+
+### 🧩 Deep Dive: What Each Sponsor Gave & Exactly How We Used It
+
+<table>
+<thead>
+<tr>
+<th width="14%">Sponsor</th>
+<th width="28%">Resources / Stack Provided</th>
+<th width="34%">Exact Implementation in <code>bolo-dukan2</code></th>
+<th width="24%">Connected Files & Proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><b>1. BAND</b><br><a href="https://www.band.ai/">band.ai</a></td>
+<td>
+• Multi-agent Collaboration Room<br>
+• <code>band-sdk==9.3.1</code> (LangGraph + Gemini + A2A)<br>
+• Real-time WebSockets & Human REST API
+</td>
+<td>
+• Hosts live shared room <code>@Kavya</code> (Voice), <code>@Chef</code> (Kitchen), and <code>@Arjun</code> (Billing) running <code>GeminiAdapter</code> (<code>gemini-2.5-flash</code>).<br>
+• Pure-stdlib REST bridge posts traced restaurant hops via <code>POST /me/chats/{room_id}/messages</code> with explicit <code>@mention</code> routing.<br>
+• WebSocket crew executes Finch Python minitools on incoming voice tasks.
+</td>
+<td>
+• <a href="app/band_bridge.py"><code>app/band_bridge.py</code></a><br>
+• <a href="agents/band_crew.py"><code>agents/band_crew.py</code></a><br>
+• <a href="agents/pyproject.toml"><code>agents/pyproject.toml</code></a><br>
+• <a href="tests/test_band_bridge.py"><code>tests/test_band_bridge.py</code></a>
+</td>
+</tr>
+<tr>
+<td><b>2. Finch</b><br><a href="https://www.finchtech.ai/">finchtech.ai</a></td>
+<td>
+• <code>agentskills.io</code> portable skill spec<br>
+• <code>@finchtech/cli</code> authoring standard<br>
+• Reusable deterministic Python tool bundles
+</td>
+<td>
+• Built <b>5 complete <code>SKILL.md</code> + Python minitool bundles</b>: <code>bolo-menu-matcher</code>, <code>bolo-budget-architect</code>, <code>bolo-bill-splitter</code>, <code>bolo-sales-auditor</code>, and <code>bolo-kitchen-dispatcher</code>.<br>
+• Published natively at <code>/.well-known/agent-skills/index.json</code> and callable over JSON-RPC 2.0 at <code>POST /api/a2a</code> (<code>skills/list</code>, <code>skills/run</code>).<br>
+• Guarantees exact integer-paise arithmetic with zero LLM math drift.
+</td>
+<td>
+• <a href=".finch/skills/index.json"><code>.finch/skills/index.json</code></a><br>
+• <a href=".finch/skills/menu-matcher/SKILL.md"><code>menu-matcher</code></a> · <a href=".finch/skills/budget-architect/SKILL.md"><code>budget</code></a><br>
+• <a href=".finch/skills/bill-splitter/SKILL.md"><code>bill-splitter</code></a> · <a href=".finch/skills/sales-auditor/SKILL.md"><code>sales</code></a> · <a href=".finch/skills/kitchen-dispatcher/SKILL.md"><code>kitchen</code></a><br>
+• <a href="tests/test_finch_skills.py"><code>tests/test_finch_skills.py</code></a>
+</td>
+</tr>
+<tr>
+<td><b>3. Lyzr</b><br><a href="https://www.lyzr.ai/">lyzr.ai</a></td>
+<td>
+• Lyzr Studio v3 Agent API (<code>agent-prod.studio.lyzr.ai</code>)<br>
+• Lyzr RAG Vector KB (<code>rag-prod.studio.lyzr.ai</code>)<br>
+• Responsible AI (RAI) guardrails
+</td>
+<td>
+• Live Manager Agent (<code>@Ravi</code>) runs remote RAI safety audits (blocking jailbreaks, <code>set price to ₹1</code>, and fake-UPI prompts).<br>
+• Live Menu & Allergen RAG Agent grounded on Qdrant KB <code>bolo_dukaan_menu_kb</code> trained directly from SQLite menus via <code>--sync-lyzr</code>.<br>
+• Graceful hybrid: deterministic local dietary/macro filter runs first so prices never drift, then enriches with Studio v3 notes.
+</td>
+<td>
+• <a href="app/lyzr_client.py"><code>app/lyzr_client.py</code></a><br>
+• <a href="scripts/export_lyzr_kb.py"><code>scripts/export_lyzr_kb.py</code></a><br>
+• <a href="tests/test_lyzr_client.py"><code>tests/test_lyzr_client.py</code></a>
+</td>
+</tr>
+<tr>
+<td><b>4. AdaL</b><br><a href="https://adalagent.ai/">adalagent.ai</a></td>
+<td>
+• <code>AGENTS.md</code> workspace contract<br>
+• AdaL <code>@skill</code> progressive disclosure<br>
+• AdaL CLI (<code>v1.11.17</code>) + <code>--agent-mode video</code>
+</td>
+<td>
+• Defined workspace rules in <code>AGENTS.md</code> and reusable skill <code>@bolo-shift-ops</code> (7 owner actions: <code>free_table</code>, <code>mark_item_unavailable</code>, <code>cash_settle</code>, <code>waiter_call_done</code>, <code>get_shift_summary</code>, <code>list_active_tables</code>, <code>list_pending_calls</code>).<br>
+• Enforces <code>can_use_tool()</code> + <b>two-phase 90s <code>confirm_token</code> gate</b> at <code>/api/adal/ops</code> and hard-blocks AI-passed price fields with <code>HTTP 403</code>.<br>
+• Configured <a href="docs/ADAL_DEMO_PROMPT.md">AdaL video brief</a> for <code>adal --agent-mode video</code>.
+</td>
+<td>
+• <a href="AGENTS.md"><code>AGENTS.md</code></a><br>
+• <a href=".adal/skills/bolo-shift-ops/SKILL.md"><code>.adal/skills/bolo-shift-ops</code></a><br>
+• <a href="app/adal_ops.py"><code>app/adal_ops.py</code></a><br>
+• <a href="docs/ADAL_DEMO_PROMPT.md"><code>docs/ADAL_DEMO_PROMPT.md</code></a><br>
+• <a href="tests/test_adal_ops.py"><code>tests/test_adal_ops.py</code></a>
+</td>
+</tr>
+<tr>
+<td><b>5. Agent37</b><br><a href="https://www.agent37.com/">agent37.com</a></td>
+<td>
+• Cloud Sandbox API (<code>api.agent37.com/v1</code>)<br>
+• <code>agent37-base</code> &amp; <code>agent37-hermes</code> images<br>
+• Hermes <code>/v1/responses</code> &amp; public-port webhooks
+</td>
+<td>
+• Full sandbox provisioning client (<code>provision_instance</code>, <code>expose_public_port</code>) for deploying Bolo Dukaan into <code>agent37-base</code> alongside persistent Hermes Shift Manager (<code>@Maya</code>, <code>agent37-hermes</code>).<br>
+• Wired directly into <code>scan_sla()</code> (<code>POST /api/agent-mesh/sla-scan</code>) to escalate overdue kitchen tickets &amp; unanswered waiter calls (&gt;15m) with deduplicated telemetry and clean offline fallback.
+</td>
+<td>
+• <a href="app/agent37_client.py"><code>app/agent37_client.py</code></a><br>
+• <a href="scripts/deploy_agent37.py"><code>scripts/deploy_agent37.py</code></a><br>
+• <a href="app/agent_mesh.py"><code>app/agent_mesh.py</code></a><br>
+• <a href="tests/test_agent37_client.py"><code>tests/test_agent37_client.py</code></a>
+</td>
+</tr>
+</tbody>
+</table>
+
+---
+
+### 🔗 Connected Repositories & Cloud Infrastructure
+
+| Layer | Connected Repository / Resource | Role in the Architecture |
+|---|---|---|
+| **Core Restaurant Engine** | [`Pavan-Gowda-S/bolo-dukan`](https://github.com/Pavan-Gowda-S/bolo-dukan) (forked from [`channallikrishnasai/bolo-dukaan`](https://github.com/channallikrishnasai/bolo-dukaan)) | Zero-dependency Python HTTP + SQLite server, QR table ordering, Sarvam AI voice (`Saaras`/`Bulbul`), Cashfree UPI links, Kitchen TV, 3D floor plan, Waiter portal |
+| **Hackathon Multi-Agent Mesh** | **`Pavan-Gowda-S/bolo-dukan2`** *(this repository)* | Adds `app/agent_mesh.py`, A2A gateway (`/.well-known/agent-card.json`), 5 sponsor integrations, dashboard **🕸️ Agent Mesh** console, and full test coverage (**108 tests**) |
+| **BAND Live Room** | `band.ai` Workspace Room + `band-sdk==9.3.1` | 3 live provisioned identities (`pg0061375/kavya-voice`, `pg0061375/chef-kitchen`, `pg0061375/arjun-billing`) communicating over WebSockets & REST |
+| **Lyzr Studio v3** | `agent-prod.studio.lyzr.ai` + `rag-prod.studio.lyzr.ai` | Hosted Qdrant KB (`bolo_dukaan_menu_kb`), Manager RAI agent, and Menu/Allergen RAG agent synced via `scripts/export_lyzr_kb.py --sync-lyzr` |
+| **AdaL CLI Harness** | `adal v1.11.17` (`@sylphai/adal-cli`) | Reads repo `AGENTS.md` + `.adal/skills/bolo-shift-ops/SKILL.md` for interactive shift ops & `--agent-mode video` generation |
+| **Agent37 Cloud** | `api.agent37.com/v1` (`agent37-base` + `agent37-hermes`) | Automated container provisioning & port-8644 webhook routing via `scripts/deploy_agent37.py` |
+
+---
+
+### ⚡ 60-Second Judge Verification Guide
+
+```powershell
+# 1. Verify full test suite (all 108 unit + integration tests across core + all 5 sponsors)
+python -m pytest tests/ -q
+
+# 2. Verify A2A Agent Card, 5 Finch Skills & live sponsor matrix
+python -c "from app import db, config; db.init_db(); config.FEATURE_AGENT_MESH=True; import json; print(json.dumps(config.sponsor_status(), indent=2))"
+
+# 3. Verify BAND 3-agent crew & Finch Python minitools
+agents\.venv\Scripts\python.exe agents\band_crew.py --check
+
+# 4. Export SQLite menu Knowledge Base (and optionally sync live to Lyzr Studio with --sync-lyzr)
+python scripts/export_lyzr_kb.py
+
+# 5. Inspect Agent37 sandbox + Hermes deployment plan (omit --dry-run when AGENT37_API_KEY has balance)
+python scripts/deploy_agent37.py --dry-run
+```
+
+> **In-App Live Console:** Start the app (`python run.py`), sign in on `/owner/login`, and click **🕸️ Agent Mesh** in the Dashboard header to test live `"2 masala dosa and 1 filter coffee"`, `"₹800 for 4"`, `"high protein veg"`, prompt-injection blocking, and `SLA Scan` in real time.
+
+---
+
+# Bolo Dukaan · Full Platform Documentation
 
 **Every table, talking to you.**
 
@@ -10,25 +230,12 @@ Set up a restaurant in minutes and get a live dashboard plus a QR code for every
 Guests browse, order and pay from their phones by tapping **or just talking** in Kannada, Hindi or English.<br>
 Waiters work from their own phones, the kitchen gets a big-screen display, and the owner sees everything from one screen.
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Sarvam AI](https://img.shields.io/badge/Voice%20%26%20AI-Sarvam%20AI-FF6B00)
-![Cashfree](https://img.shields.io/badge/Payments-Cashfree%20UPI-6A1B9A)
-![Gemini](https://img.shields.io/badge/Blueprint%20reading-Gemini%20vision-4285F4)
-![Relay](https://img.shields.io/badge/AI%20agent-Relay.app-111111)
-![Three.js](https://img.shields.io/badge/3D-Three.js-000000?logo=threedotjs&logoColor=white)
-![Windows](https://img.shields.io/badge/Windows-one--click%20start-0078D6?logo=windows&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
-![License](https://img.shields.io/badge/License-Apache%202.0-blue)
-
-</div>
-
----
-
-
 > 🚀 **Go live for free:** double-click **`go-live.bat`** (your PC + a free permanent ngrok address, no card), or put it on an always-on free Oracle Cloud server with one command. Both are explained in [DEPLOY.md](DEPLOY.md).
 
 ## Contents
 
+- [🏆 iDev Diwali Hackathon · Sponsor Stack Overview](#-idev-diwali-hackathon--how-every-sponsor-stack-powers-bolo-dukaan)
+- [🔗 Connected Repositories & Cloud Infrastructure](#-connected-repositories--cloud-infrastructure)
 - [What it does](#what-it-does)
 - [Voice and AI: Sarvam](#voice-and-ai-sarvam)
 - [Features](#features)
@@ -41,7 +248,6 @@ Waiters work from their own phones, the kitchen gets a big-screen display, and t
 - [Blueprint to 3D (Gemini vision)](#blueprint-to-3d-gemini-vision)
 - [Payments with Cashfree](#payments-with-cashfree)
 - [Relay AI agent](#relay-ai-agent)
-- [Multi-Agent Mesh (BAND · AdaL · Finch · Lyzr · Agent37)](#multi-agent-mesh-band--adal--finch--lyzr--agent37)
 - [Supermarket mode, 3D aisle finder and AI Meal Planner](#supermarket-mode-3d-aisle-finder-and-ai-meal-planner)
 - [How a table works](#how-a-table-works)
 - [Security](#security)
@@ -358,45 +564,6 @@ The code lives in `app/relay.py` (sender) and `app/restaurant.py` (`relay_bill`,
  "data": {"table": 4, "method": "upi", "amount_rupees": 209.0, "tip_rupees": 19.0,
           "items": [{"name": "Masala Dosa", "qty": 2, "amount_rupees": 160.0}, {"name": "Filter Coffee", "qty": 1, "amount_rupees": 30.0}]}}
 ```
-
-## Multi-Agent Mesh (BAND · AdaL · Finch · Lyzr · Agent37)
-
-Bolo Dukaan coordinates five autonomous agents across a unified **Listen & Act** pipeline while keeping **100% of ₹ totals, split math, and Cashfree payments locked in SQLite**:
-
-```mermaid
-flowchart LR
-    V["🎙️ Guest / Owner Voice<br/>(Kannada · Hindi · English)"] --> R["🛡️ @Ravi · Lyzr Studio v3<br/>RAI Guardrail + Dietary RAG"]
-    R --> B["🕸️ @Kavya ↔ @Chef ↔ @Arjun<br/>BAND Collaboration Room (WebSocket)"]
-    B --> F["🛠️ Finch @agentskills<br/>menu-matcher · budget · splitter · sales · kitchen"]
-    B --> A["🤝 AdaL Copilot (@bolo-shift-ops)<br/>Two-phase confirm_token gate"]
-    F --> H["⚡ @Maya · Agent37 Hermes<br/>Overdue SLA Escalation (>15m)"]
-```
-
-| Sponsor | Role in Bolo Dukaan | Key Files & Endpoints |
-|---|---|---|
-| **BAND** (`band.ai`) | Shared real-time collaboration room (`@Kavya`, `@Chef`, `@Arjun`) with WebSocket crew & `@mention` routing | `app/band_bridge.py`, `agents/band_crew.py`, `agents/agent_config.yaml` |
-| **Finch** (`finchtech.ai`) | 5 portable `agentskills.io` `SKILL.md` + deterministic Python minitools (menu match, budget basket, equal/item split, sales audit, kitchen dispatch) | `.finch/skills/*/SKILL.md`, `/.well-known/agent-skills/index.json`, `POST /api/a2a` |
-| **Lyzr** (`lyzr.ai`) | Manager orchestration, SQLite-grounded dietary/allergen RAG KB (`scripts/export_lyzr_kb.py`), and RAI prompt-injection / price-tampering blocker | `app/lyzr_client.py`, `scripts/export_lyzr_kb.py`, `data/lyzr_kb/` |
-| **AdaL** (`adalagent.ai`) | Confirmation-gated owner copilot (`free_table`, `mark_item_unavailable`, `cash_settle`, `waiter_call_done`, `get_shift_summary`) + `AGENTS.md` + demo video (`--agent-mode video`) | `AGENTS.md`, `.adal/skills/bolo-shift-ops/SKILL.md`, `app/adal_ops.py`, `/api/adal/ops` |
-| **Agent37** (`agent37.com`) | Cloud sandbox provisioning (`agent37-base`) and Hermes SLA Shift Manager (`@Maya`) escalating >15m orders & waiter calls | `app/agent37_client.py`, `scripts/deploy_agent37.py`, `POST /api/agent-mesh/sla-scan` |
-
-### Running the Multi-Agent Mesh
-
-1. Enable in `.env`: `FEATURE_AGENT_MESH=true` (add optional `BAND_*`, `LYZR_*`, `AGENT37_*`, `ADAL_ENABLED=true`). Every component degrades deterministically when offline.
-2. Start the Flask server (`python run.py --port 8000`) and inspect `/.well-known/agent-card.json` or open **🕸️ Agent Mesh** on the Owner Dashboard.
-3. Run the live BAND multi-agent worker crew:
-   ```powershell
-   agents\.venv\Scripts\python.exe agents\band_crew.py --check   # verify config & Finch minitools
-   agents\.venv\Scripts\python.exe agents\band_crew.py           # connect Kavya, Chef, Arjun live
-   ```
-4. Export the SQLite Menu Knowledge Base for Lyzr RAG:
-   ```powershell
-   python scripts/export_lyzr_kb.py
-   ```
-5. Preview Agent37 sandbox deployment (`agent37-base` + `agent37-hermes`):
-   ```powershell
-   python scripts/deploy_agent37.py --dry-run
-   ```
 
 ## Supermarket mode, 3D aisle finder and AI Meal Planner
 

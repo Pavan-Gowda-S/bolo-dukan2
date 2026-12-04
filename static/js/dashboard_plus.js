@@ -8,7 +8,7 @@
       if (!feats) { feats = data.features; init(); }
       const paidNow = (data.announcements || []).filter(a => a.event_type === "paid" || a.event_type === "share_paid").length;
       if (feats.sales_summary && (Date.now() - lastSummaryAt > 20000 || paidNow !== lastPaidCount)) { lastPaidCount = paidNow; loadSummary(); }
-      if (feats.agent_mesh && data.agent_events) renderMeshEvents(data.agent_events, data.sponsors || feats.sponsors);
+      if (feats.agent_mesh) renderSlaBanner(data.sla_alerts || []);
     },
   };
 
@@ -19,7 +19,7 @@
       box.innerHTML = `<div class="sales-loading">Loading today's sales…</div>`;
       document.querySelector(".stats").before(box);
     }
-    if (feats.agent_mesh) buildAgentMeshUI();
+    if (feats.agent_mesh) buildSlaMonitorUI();
     if (feats.owner_voice) buildOwnerMic();
     if (feats.kitchen_tv) buildKitchenLink();
     if (feats.daily_report) {
@@ -148,72 +148,45 @@
     }
   }
 
-  // ---------------------------------------------------------------- Multi-Agent Mesh Console (Finch / BAND / Lyzr / AdaL / Agent37)
-  let meshModalReady = false;
-  function buildAgentMeshUI() {
+  // ---------------------------------------------------------------- Agent37 15-Min SLA Escalation + Stage Demo
+  function buildSlaMonitorUI() {
     const btn = document.createElement("button");
-    btn.className = "btn-ghost"; btn.id = "meshBtn"; btn.textContent = "🕸️ Agent Mesh";
+    btn.className = "btn-ghost"; btn.id = "slaDemoBtn"; btn.textContent = "⏱️ Simulate 15m Wait";
+    btn.title = "Stage demo: age a table order/call >15 minutes to trigger Agent37 SLA escalation";
     const bar = document.querySelector(".dash-head .row.wrap"); if (bar) bar.prepend(btn);
-    const m = document.createElement("div");
-    m.className = "modal"; m.id = "meshModal"; m.setAttribute("role", "dialog"); m.style.width = "min(680px, calc(100% - 24px))";
-    m.innerHTML = `<div class="row spread" style="margin-bottom:8px"><h3>Multi-Agent Mesh · Listen &amp; Act</h3><button class="btn-ghost sm" id="meshClose">Close</button></div>
-      <p class="muted small" style="margin:0 0 12px">Live agent handoffs across <b>@Kavya</b> (Voice), <b>@Ravi</b> (Lyzr RAG &amp; RAI), <b>@Chef</b> (Finch Skills), <b>@Arjun</b> (Billing), and <b>@Maya</b> (AdaL &amp; Agent37 SLA).</p>
-      <div class="mesh-badges" id="meshBadges"></div>
-      <form class="row" id="meshSimForm" style="gap:8px;margin:12px 0">
-        <input class="input grow" id="meshSimText" placeholder="Test Voice -> Act (e.g. '2 masala dosa and 1 filter coffee' or '₹800 for 4')" maxlength="300">
-        <button class="btn sm" id="meshSimGo">Run A2A</button>
-        <button class="btn-ghost sm" type="button" id="meshSlaBtn" title="Scan pending orders/calls >15m">SLA Scan</button>
-      </form>
-      <div id="meshSimOut" style="margin-bottom:10px"></div>
-      <div class="mesh-feed" id="meshFeed"><p class="muted small">Waiting for voice orders, kitchen tickets, or billing events…</p></div>`;
-    document.body.appendChild(m);
-    meshModalReady = true;
-    const ov = $("ov");
-    const close = () => { m.classList.remove("show"); if (!document.querySelector(".drawer.show, .modal.show, .sheet.show")) ov.classList.remove("show"); };
+
+    const banner = document.createElement("div");
+    banner.id = "slaBanner";
+    banner.className = "hidden";
+    banner.style.margin = "0 0 14px";
+    const grid = $("gridView");
+    if (grid) grid.before(banner);
+
     btn.onclick = async () => {
-      m.classList.add("show"); ov.classList.add("show");
-      try { const d = await BD.api("/api/agent-mesh/events"); renderMeshEvents(d.events, d.sponsors); } catch (x) { BD.toast(x.message, "bad"); }
-    };
-    $("meshClose").onclick = close;
-    ov.addEventListener("click", close);
-    $("meshSlaBtn").onclick = async () => {
-      BD.busy($("meshSlaBtn"), true, "Scanning…");
+      BD.busy(btn, true, "Simulating 15m…");
       try {
-        const d = await BD.api("/api/agent-mesh/sla-scan", { body: { sla_minutes: 15 } });
-        $("meshSimOut").innerHTML = d.escalations.length
-          ? `<div class="notice">${d.escalations.length} SLA alert(s) escalated to @Maya (Agent37).</div>`
-          : `<div class="notice ok">All tables within 15m SLA ✓</div>`;
-        renderMeshEvents(d.events);
+        const r = await BD.api("/api/sla/simulate-15m", { method: "POST", body: {} });
+        renderSlaBanner(r.escalations || []);
+        BD.buzz([40, 30, 40]);
+        BD.toast(`Agent37 SLA Escalated: Table ${r.table_number} >15m — Waiter & Cashier alerted!`, "bad", 5000);
+        if (window.BDDashRefresh) window.BDDashRefresh();
       } catch (x) { BD.toast(x.message, "bad"); }
-      BD.busy($("meshSlaBtn"), false);
-    };
-    $("meshSimForm").onsubmit = async e => {
-      e.preventDefault();
-      const text = $("meshSimText").value.trim(); if (!text) return;
-      BD.busy($("meshSimGo"), true, "Routing…");
-      try {
-        const d = await BD.api("/api/agent-mesh/simulate", { body: { text, table_number: 1 } });
-        $("meshSimOut").innerHTML = `<div class="notice ${d.blocked ? "bad" : d.ok ? "ok" : ""}"><b>${BD.esc(d.intent || "mesh")}</b> · ${BD.esc(d.reply_text || "")}</div>`;
-        const ev = await BD.api("/api/agent-mesh/events");
-        renderMeshEvents(ev.events, ev.sponsors);
-      } catch (x) { BD.toast(x.message, "bad"); }
-      BD.busy($("meshSimGo"), false);
+      BD.busy(btn, false);
     };
   }
 
-  function renderMeshEvents(events, sponsors) {
-    if (!meshModalReady) return;
-    if (sponsors) {
-      $("meshBadges").innerHTML = Object.entries(sponsors).map(([k, v]) =>
-        `<span class="mesh-chip ${v.ready ? "live-on" : ""}"><b>${BD.esc(k.toUpperCase())}</b> · ${BD.esc(v.mode)}</span>`
-      ).join("");
+  function renderSlaBanner(alerts) {
+    const banner = $("slaBanner");
+    if (!banner) return;
+    if (!alerts || !alerts.length) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
     }
-    if (!events || !events.length) return;
-    $("meshFeed").innerHTML = events.map(ev => `<div class="mesh-ev ${ev.status === "blocked" ? "is-blocked" : ev.status === "escalated" ? "is-esc" : ""}">
-      <div class="row spread"><span class="mono small"><b>${BD.esc(ev.from_agent)}</b> → <b>${BD.esc(ev.to_agent)}</b></span>
-      <span class="mesh-plat">${BD.esc(ev.platform)}</span></div>
-      <div class="small" style="margin-top:3px">${BD.esc(ev.summary)}</div>
-      <div class="faint" style="font-size:.72rem;margin-top:2px">${BD.esc(ev.action)} · ${BD.ago(ev.created_at)}</div>
-    </div>`).join("");
+    const items = alerts.map(a =>
+      `<b>Table ${a.table_number}</b> (${BD.esc(a.kind === "order" ? "Order" : "Waiter call")} · ${a.wait_minutes}m)`
+    ).join(" · ");
+    banner.className = "notice bad";
+    banner.innerHTML = `⏰ <b>Agent37 SLA Escalation (&gt;15 min wait):</b> ${items} — Priority rescheduled &amp; alerted on Waiter + Cashier dashboards.`;
   }
 })();

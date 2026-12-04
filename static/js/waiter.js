@@ -56,10 +56,28 @@
     if (canPlan && !pb) { pb = document.createElement("button"); pb.id = "planBtn"; pb.className = "btn-ghost sm"; pb.textContent = "▣ Floor"; $("soundBtn").before(pb); pb.onclick = () => { planOn = !planOn; pb.classList.toggle("active", planOn); draw(); }; }
     if (planOn && canPlan) return drawPlan();
     if (!data.tables.length) { $("grid").innerHTML = `<div class="glass card center" style="grid-column:1/-1"><p class="muted">No tables are assigned to you yet. Ask the owner.</p></div>`; return; }
-    $("grid").innerHTML = data.tables.map(t => {
+    const slaList = data.sla_alerts || [];
+    const slaTables = new Set(slaList.map(a => a.table_number));
+    let wBanner = $("waiterSlaBanner");
+    if (!wBanner) {
+      wBanner = document.createElement("div");
+      wBanner.id = "waiterSlaBanner";
+      wBanner.style.margin = "0 0 12px";
+      $("grid").before(wBanner);
+    }
+    if (slaList.length) {
+      wBanner.className = "notice bad";
+      wBanner.innerHTML = `⏰ <b>Priority SLA Escalation (&gt;15m wait):</b> ${slaList.map(a => `Table ${a.table_number} (${a.wait_minutes}m)`).join(" · ")} — Please attend immediately!`;
+    } else {
+      wBanner.className = "hidden";
+      wBanner.innerHTML = "";
+    }
+    const ordered = data.tables.slice().sort((a, b) => (slaTables.has(b.number) ? 1 : 0) - (slaTables.has(a.number) ? 1 : 0));
+    $("grid").innerHTML = ordered.map(t => {
       const s = t.session, [label, color] = state(s);
       const seats = data.features.seats && t.seats ? `${t.seats} seats` : "";
-      let body = "";
+      const slaHit = slaList.find(a => a.table_number === t.number);
+      let body = slaHit ? `<div class="notice bad" style="padding:5px 8px;margin:6px 0;font-size:.76rem;font-weight:800">⏰ &gt;15m SLA · PRIORITY ESCALATED (${slaHit.wait_minutes}m)</div>` : "";
       if (!s) body = `<p class="faint small" style="margin:8px 0 0">Free</p>`;
       else {
         body += `<div class="faint small" style="margin-top:2px">👥 ${s.guests} phone${s.guests === 1 ? "" : "s"}${seats ? " · " + seats : ""}${t.seats && s.guests > t.seats && data.features.seats ? ' · <b style="color:#fbbf24">more phones than chairs</b>' : ""}</div>`;

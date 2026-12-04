@@ -281,13 +281,14 @@ def scan_sla(conn, restaurant_id: int, sla_minutes: float = 15.0) -> list[dict]:
     }
 
     escalations = []
+    announced_tables: set[int] = set()
     for o in overdue_orders:
         try:
             wait_m = max(sla_minutes, (now - datetime.fromisoformat(o["created_at"])).total_seconds() / 60.0)
         except ValueError:
             wait_m = sla_minutes
         info = run_finch_skill("kitchen-dispatcher", {"table_number": o["table_number"], "wait_minutes": wait_m, "sla_minutes": sla_minutes})
-        escalations.append({"kind": "order", "id": o["id"], "table_number": o["table_number"], "status": o["status"], "wait_minutes": info["wait_minutes"]})
+        escalations.append({"kind": "order", "id": o["id"], "table_number": o["table_number"], "status": o["status"], "wait_minutes": info["wait_minutes"], "escalated_to": "@Maya (Agent37) -> Waiter & Cashier"})
         if f"sla_order:{o['session_id']}" not in existing_keys:
             summary = f"SLA alert: Table {o['table_number']} order #{o['id']} ({o['status'].lower()}) waiting {info['wait_minutes']}m"
             emit_event(
@@ -302,6 +303,13 @@ def scan_sla(conn, restaurant_id: int, sla_minutes: float = 15.0) -> list[dict]:
                 session_id=o["session_id"],
                 status="escalated",
             )
+            if o["table_number"] not in announced_tables:
+                try:
+                    from . import features
+                    features.announce(conn, restaurant_id, o["table_number"], "sla")
+                    announced_tables.add(o["table_number"])
+                except Exception:
+                    pass
             try:
                 from . import agent37_client
                 agent37_client.escalate_sla("sla_order", summary, table_number=o["table_number"])
@@ -314,7 +322,7 @@ def scan_sla(conn, restaurant_id: int, sla_minutes: float = 15.0) -> list[dict]:
             wait_m = max(sla_minutes, (now - datetime.fromisoformat(c["created_at"])).total_seconds() / 60.0)
         except ValueError:
             wait_m = sla_minutes
-        escalations.append({"kind": "waiter_call", "id": c["id"], "table_number": c["table_number"], "reason": c["reason"], "wait_minutes": round(wait_m, 1)})
+        escalations.append({"kind": "waiter_call", "id": c["id"], "table_number": c["table_number"], "reason": c["reason"], "wait_minutes": round(wait_m, 1), "escalated_to": "@Maya (Agent37) -> Waiter & Cashier"})
         if f"sla_waiter:{c['session_id']}" not in existing_keys:
             summary = f"SLA alert: Table {c['table_number']} waiter request waiting {round(wait_m, 1)}m"
             emit_event(
@@ -329,6 +337,13 @@ def scan_sla(conn, restaurant_id: int, sla_minutes: float = 15.0) -> list[dict]:
                 session_id=c["session_id"],
                 status="escalated",
             )
+            if c["table_number"] not in announced_tables:
+                try:
+                    from . import features
+                    features.announce(conn, restaurant_id, c["table_number"], "sla")
+                    announced_tables.add(c["table_number"])
+                except Exception:
+                    pass
             try:
                 from . import agent37_client
                 agent37_client.escalate_sla("sla_waiter", summary, table_number=c["table_number"])
@@ -351,9 +366,92 @@ def recent_events(conn, restaurant_id: int, limit: int = 20) -> list[dict]:
 def dashboard_extras(conn, restaurant_id: int) -> dict:
     if not config.FEATURE_AGENT_MESH:
         return {}
+    sla_alerts = scan_sla(conn, restaurant_id, sla_minutes=15.0)
     return {
         "agent_events": recent_events(conn, restaurant_id, 18),
         "sponsors": config.sponsor_status(),
+        "sla_alerts": sla_alerts,
+    }
+
+
+def simulate_sla_breach(conn, restaurant_id: int, wait_minutes: float = 16.0) -> dict:
+    """Stage demo helper: backdate an active order/waiter call (or create a sample one) past 15m and trigger SLA escalation."""
+    old_ts = (datetime.now(timezone.utc) - timedelta(minutes=wait_minutes)).isoformat(timespec="seconds")
+    # Prefer an existing unserved order or open waiter call on this restaurant
+    ord_row = conn.execute(
+        "SELECT o.id, o.session_id, t.number AS table_number FROM orders o "
+        "JOIN table_sessions s ON s.id = o.session_id JOIN tables t ON t.id = s.table_id "
+        "WHERE t.restaurant_id = ? AND o.status IN (?, ?, ?) ORDER BY o.id DESC LIMIT 1",
+        (restaurant_id, PENDING, ACCEPTED, PREPARING),
+    ).fetchone()
+    call_row = conn.execute(
+        "SELECT w.id, w.session_id, t.number AS table_number FROM waiter_calls w "
+        "JOIN table_sessions s ON s.id = w.session_id JOIN tables t ON t.id = s.table_id "
+        "WHERE t.restaurant_id = ? AND w.done = 0 ORDER BY w.id DESC LIMIT 1",
+        (restaurant_id,),
+    ).fetchone()
+
+    target_table = None
+    if ord_row:
+        conn.execute("UPDATE orders SET created_at = ? WHERE id = ?", (old_ts, ord_row["id"]))
+        conn.execute("UPDATE table_sessions SET started_at = ? WHERE id = ?", (old_ts, ord_row["session_id"]))
+        target_table = ord_row["table_number"]
+    if call_row:
+        conn.execute("UPDATE waiter_calls SET created_at = ? WHERE id = ?", (old_ts, call_row["id"]))
+        if target_table is None:
+            target_table = call_row["table_number"]
+
+    if not ord_row and not call_row:
+        # Look for any active OPEN/WAITING_APPROVAL session, or create one on Table 1 so the stage demo always works
+        sess = conn.execute(
+            "SELECT s.id, t.number AS table_number FROM table_sessions s JOIN tables t ON t.id = s.table_id "
+            "WHERE t.restaurant_id = ? AND s.status IN (?, 'WAITING_APPROVAL') ORDER BY t.number LIMIT 1",
+            (restaurant_id, OPEN),
+        ).fetchone()
+        if sess:
+            sid, target_table = sess["id"], sess["table_number"]
+            conn.execute("UPDATE table_sessions SET status = ?, started_at = ? WHERE id = ?", (OPEN, old_ts, sid))
+        else:
+            tbl = conn.execute(
+                "SELECT id, number FROM tables WHERE restaurant_id = ? AND active = 1 ORDER BY number LIMIT 1",
+                (restaurant_id,),
+            ).fetchone()
+            if tbl is None:
+                raise HTTPError(400, "Create at least one table first.")
+            target_table = tbl["number"]
+            sid = conn.execute(
+                "INSERT INTO table_sessions (table_id, status, join_code, started_at, approved_by) VALUES (?, ?, ?, ?, ?)",
+                (tbl["id"], OPEN, f"{secrets.randbelow(9000) + 1000}", old_ts, "owner"),
+            ).lastrowid
+            conn.execute(
+                "INSERT INTO session_guests (session_id, token, device_id, created_at) VALUES (?, ?, ?, ?)",
+                (sid, secrets.token_urlsafe(16), "sla-demo-guest", old_ts),
+            )
+
+        dish = conn.execute(
+            "SELECT id, name, price_paise FROM menu_items WHERE restaurant_id = ? AND available = 1 ORDER BY id LIMIT 1",
+            (restaurant_id,),
+        ).fetchone()
+        if dish:
+            oid = conn.execute(
+                "INSERT INTO orders (session_id, status, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                (sid, PENDING, old_ts, old_ts),
+            ).lastrowid
+            conn.execute(
+                "INSERT INTO order_items (order_id, menu_item_id, name, unit_price_paise, qty) VALUES (?, ?, ?, ?, 1)",
+                (oid, dish["id"], dish["name"], int(dish["price_paise"])),
+            )
+        conn.execute(
+            "INSERT INTO waiter_calls (session_id, reason, done, created_at) VALUES (?, ?, 0, ?)",
+            (sid, "Order delayed >15m (SLA demo)", old_ts),
+        )
+
+    escalations = scan_sla(conn, restaurant_id, sla_minutes=15.0)
+    return {
+        "ok": True,
+        "table_number": target_table,
+        "sla_minutes": 15,
+        "escalations": escalations,
     }
 
 
@@ -501,6 +599,14 @@ def mesh_sla_scan(req: Request):
         escalations = scan_sla(conn, owner["restaurant_id"], sla_minutes=sla_minutes)
         return {"ok": True, "sla_minutes": sla_minutes, "escalations": escalations,
                 "events": recent_events(conn, owner["restaurant_id"], 12)}
+
+
+@route("POST", "/api/sla/simulate-15m")
+def sla_simulate_15m(req: Request):
+    from . import restaurant
+    who = restaurant.actor(req)
+    with db() as conn:
+        return simulate_sla_breach(conn, who["restaurant_id"], wait_minutes=16.0)
 
 
 @route("POST", "/api/agent-mesh/simulate")

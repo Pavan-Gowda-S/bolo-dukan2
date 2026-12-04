@@ -362,11 +362,17 @@ def waiter_board(req: Request):
                             "orders": orders, "pending_count": sum(1 for o in orders if o["status"] == "PENDING"),
                             "waiter_calls": rows(conn.execute("SELECT id, reason, created_at FROM waiter_calls WHERE session_id = ? AND done = 0", (s["id"],)))}
         numbers = [t["number"] for t in tables]
+        sla_alerts = []
+        if config.FEATURE_AGENT_MESH:
+            from . import agent_mesh
+            sla_alerts = [a for a in agent_mesh.scan_sla(conn, st["restaurant_id"], sla_minutes=15.0)
+                          if a["table_number"] in numbers]
         ann = rows(conn.execute(
             f"SELECT id, table_number, event_type, text_kn, text_en, created_at FROM announcements WHERE restaurant_id = ? AND created_at >= ? "
-            f"AND event_type IN ('start', 'order', 'waiter', 'bill') AND table_number IN ({','.join('?' * len(numbers)) or 'NULL'}) ORDER BY id",
+            f"AND event_type IN ('start', 'order', 'waiter', 'bill', 'sla') AND table_number IN ({','.join('?' * len(numbers)) or 'NULL'}) ORDER BY id",
             (st["restaurant_id"], features._ago_iso(120), *numbers))) if numbers else []
     return {"me": {"name": st["name"], "role": st["role"]}, "restaurant": r, "tables": tables, "announcements": ann,
+            "sla_alerts": sla_alerts,
             "features": {"seats": config.FEATURE_SEATS, "kannada_alerts": config.FEATURE_KANNADA_ALERTS,
                          "merge_tables": config.FEATURE_MERGE_TABLES, "floor_plan": config.FEATURE_FLOOR_PLAN}, "server_time": now_iso()}
 

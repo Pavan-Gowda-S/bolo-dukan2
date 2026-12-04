@@ -133,8 +133,10 @@
     }
     const say = cardSay.get(t.number);
     const sayHtml = say && say.until > Date.now() ? `<div class="kn-say">🔊 ${BD.esc(say.text)}</div>` : "";
+    const sla = (data.sla_alerts || []).find(a => a.table_number === t.number);
+    const slaHtml = sla ? `<div class="notice bad" style="padding:5px 8px;margin:6px 0;font-size:.76rem;font-weight:800">⏰ &gt;15m SLA · ESCALATED (${sla.wait_minutes}m)</div>` : "";
     return `${v.waiter ? `<span class="bell" title="Waiter called">🔔</span>` : ""}
-      <div class="top"><div class="num"><small>TABLE${data.features.seats && t.seats ? ` · ${t.seats} 🪑` : ""}</small>${t.number}</div><span class="st">${BD.esc(v.stateLabel)}</span></div>${sayHtml}${body}`;
+      <div class="top"><div class="num"><small>TABLE${data.features.seats && t.seats ? ` · ${t.seats} 🪑` : ""}</small>${t.number}</div><span class="st">${BD.esc(v.stateLabel)}</span></div>${slaHtml}${sayHtml}${body}`;
   }
   function renderGrid() {
     const grid = $("gridView"), seen = new Set();
@@ -187,6 +189,8 @@
       html += `<div class="glass card center" style="margin-top:20px"><div style="font-size:2.6rem" class="float">🪑</div><p class="muted">This table is free. When guests scan its QR code and tap “Start ordering”, it lights up yellow here.</p></div>`;
     } else {
       html += `<div class="d-meta"><div><span>Bill</span><b>${BD.rupees(s.bill_paise)}</b></div><div><span>Guests</span><b>${s.guests}${data.features.seats && t.seats ? ` <small class="faint">/ ${t.seats} seats</small>` : ""}</b></div>${s.approved_by && s.approved_by !== "owner" ? `<div><span>Approved by</span><b>${BD.esc(s.approved_by.replace(/^waiter:/, "🧑‍🍳 "))}</b></div>` : ""}<div><span>Join code</span><b class="code-big">${s.status === "WAITING_APPROVAL" ? "····" : BD.esc(s.join_code)}</b></div></div>`;
+      const dSla = (data.sla_alerts || []).find(a => a.table_number === t.number);
+      if (dSla) html += `<div class="notice bad" style="margin-bottom:12px">⏰ <b>Agent37 SLA Escalation (&gt;15m):</b> Table ${t.number} has been waiting ${dSla.wait_minutes}m. Priority rescheduled for Waiter &amp; Cashier.</div>`;
       s.waiter_calls.forEach(c => html += `<div class="waiter-row"><span>🔔 Needs help${c.reason ? " · " + BD.esc(c.reason) : ""} <span class="faint small">${BD.ago(c.created_at)}</span></span><button class="btn sm" data-a="wdone" data-c="${c.id}">Done</button></div>`);
       if (s.status === "WAITING_APPROVAL") {
         html += `<div class="notice" style="margin-bottom:14px">Someone at table ${t.number} wants to start ordering. Glance at the table: if nobody is sitting there, reject it.${data.features.seats && t.seats ? `<br><b>${s.guests} phone${s.guests === 1 ? "" : "s"} joined · ${t.seats} seats</b>${s.guests > t.seats ? " · ⚠ more phones than chairs" : ""}` : ""}</div>
@@ -411,6 +415,7 @@
     } finally { polling = false; }
   }
   function tickClock() { $("clock").textContent = new Date().toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }); }
+  window.BDDashRefresh = () => poll(true);
   tickClock(); setInterval(tickClock, 15000);
   setView(view);
   poll(true);

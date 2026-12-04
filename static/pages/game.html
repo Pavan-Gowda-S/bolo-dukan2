@@ -41,17 +41,23 @@
   const $ = id => document.getElementById(id);
   const TOKEN = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
   const API = "/api/g/" + encodeURIComponent(TOKEN), KEY = "bd_room_" + TOKEN;
-  let me = JSON.parse(BD.store.get(KEY) || "null"), st = null, lastQ = -1, picked = null, timer = 0;
+  let me = JSON.parse(BD.store.get(KEY) || "null"), st = null, lastQ = -1, picked = null, timer = 0, reqSeq = 0;
   const card = $("card");
   const lb = () => `<div class="lb">${st.players.map((p, i) => `<div class="${p.me ? "me" : ""}"><span>${["🥇", "🥈", "🥉"][i] || i + 1} ${BD.esc(p.nickname)}${p.host ? " 👑" : ""}</span><span class="mono">${p.score}</span></div>`).join("")}</div>`;
   function draw() {
     if (!me || !st.joined) {
-      card.innerHTML = `<div class="eyebrow">Table trivia</div><h2 style="margin:8px 0">Join the game</h2><p class="muted">Only your table is in this room. ${st.players.length} playing.</p>
-        <form id="jf" class="row" style="gap:8px;margin-top:14px"><input class="input grow" id="nick" maxlength="16" placeholder="Your nickname" value="${BD.esc(BD.store.get("bd_player") || "")}"><button class="btn">Join</button></form><div class="err" id="jerr"></div>`;
+      if ($("jf")) {
+        const jc = $("jcount");
+        if (jc) jc.textContent = `${st.players.length} playing.`;
+        return;
+      }
+      card.innerHTML = `<div class="eyebrow">Table trivia</div><h2 style="margin:8px 0">Join the game</h2><p class="muted">Only your table is in this room. <span id="jcount">${st.players.length} playing.</span></p>
+        <form id="jf" class="row" style="gap:8px;margin-top:14px"><input class="input grow" id="nick" maxlength="16" placeholder="Your nickname" value="${BD.esc(BD.store.get("bd_player") || "")}"><button class="btn" id="jbtn">Join</button></form><div class="err" id="jerr"></div>`;
       $("jf").onsubmit = async e => {
         e.preventDefault();
-        try { const r = await BD.api(API + "/join", { body: { nickname: $("nick").value, device_id: BD.deviceId() } }); me = r; BD.store.set(KEY, JSON.stringify(r)); BD.store.set("bd_player", r.nickname); tick(); }
-        catch (x) { $("jerr").textContent = x.message; }
+        const btn = $("jbtn"); BD.busy(btn, true, "Joining…"); $("jerr").textContent = "";
+        try { const r = await BD.api(API + "/join", { body: { nickname: $("nick").value, device_id: BD.deviceId() } }); me = r; BD.store.set(KEY, JSON.stringify(r)); BD.store.set("bd_player", r.nickname); reqSeq++; tick(); }
+        catch (x) { $("jerr").textContent = x.message; BD.busy(btn, false); }
       };
       return;
     }
@@ -82,8 +88,16 @@
   });
   async function tick() {
     clearTimeout(timer);
-    try { st = await BD.api(API + "/state" + (me ? "?k=" + encodeURIComponent(me.player_key) : "")); if (me && !st.joined) { me = null; BD.store.del(KEY); } draw(); }
-    catch (x) { card.innerHTML = `<div class="center"><div style="font-size:3rem">🎲</div><h2 style="margin:10px 0">${x.status === 410 ? "Game closed" : "Game not found"}</h2><p class="muted">${BD.esc(x.message)}</p></div>`; return; }
+    const seq = ++reqSeq;
+    const sentKey = me ? me.player_key : "";
+    try {
+      const next = await BD.api(API + "/state" + (sentKey ? "?k=" + encodeURIComponent(sentKey) : ""));
+      if (seq !== reqSeq) return;
+      st = next;
+      if (sentKey && !st.joined) { me = null; BD.store.del(KEY); }
+      draw();
+    }
+    catch (x) { if (seq !== reqSeq) return; card.innerHTML = `<div class="center"><div style="font-size:3rem">🎲</div><h2 style="margin:10px 0">${x.status === 410 ? "Game closed" : "Game not found"}</h2><p class="muted">${BD.esc(x.message)}</p></div>`; return; }
     timer = setTimeout(tick, st.phase === "question" || st.phase === "countdown" || st.phase === "reveal" ? 700 : 2000);
   }
   document.addEventListener("click", () => BD.sound.unlock(), { once: true });

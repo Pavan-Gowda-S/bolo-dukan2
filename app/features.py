@@ -83,6 +83,9 @@ def announce(conn, restaurant_id: int, table_number: int, event: str, items=None
     elif event == "store_order":  # table_number carries the store order number here
         kn, en = (f"ಹೊಸ ಆನ್‌ಲೈನ್ ಆರ್ಡರ್ ಸಂಖ್ಯೆ {n}, ಪಾವತಿಯಾಗಿದೆ. {_rs(amount_paise or 0)} ರೂಪಾಯಿ.",
                   f"New paid order number {n}, {_rs(amount_paise or 0)} rupees.")
+    elif event == "sla":  # Agent37 >15m SLA escalation alert for waiter & cashier
+        kn = f"ಎಚ್ಚರಿಕೆ! ಟೇಬಲ್ {n} ಹದಿನೈದು ನಿಮಿಷಕ್ಕೂ ಹೆಚ್ಚು ಕಾಯುತ್ತಿದೆ. ದಯವಿಟ್ಟು ತಕ್ಷಣ ಗಮನಿಸಿ."
+        en = f"SLA Alert! Table {n} has waited over 15 minutes. Escalated to waiter and cashier."
     else:
         return
     conn.execute(

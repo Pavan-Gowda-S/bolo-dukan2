@@ -100,4 +100,17 @@ class AgentMeshTests(Base):
         # Deduplicated if scanned again immediately
         _, dash, _ = call("GET", "/api/dashboard", cookie=self.owner)
         self.assertIn("agent_events", dash)
+        self.assertIn("sla_alerts", dash)
+        self.assertEqual(len(dash["sla_alerts"]), 2)
         self.assertTrue(any(e["status"] == "escalated" for e in dash["agent_events"]))
+
+    def test_simulate_15m_sla_stage_demo_endpoint(self):
+        s, r, _ = call("POST", "/api/sla/simulate-15m", {}, self.owner)
+        self.assertEqual(s, 200, r)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["sla_minutes"], 15)
+        self.assertGreaterEqual(len(r["escalations"]), 2)
+
+        # Dashboard immediately surfaces sla_alerts
+        _, dash, _ = call("GET", "/api/dashboard", cookie=self.owner)
+        self.assertGreaterEqual(len(dash["sla_alerts"]), 2)

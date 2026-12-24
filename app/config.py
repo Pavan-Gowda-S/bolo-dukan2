@@ -126,7 +126,7 @@ FEATURE_TIPS = _flag("FEATURE_TIPS", True)                       # guests can ad
 FEATURE_MERGE_TABLES = _flag("FEATURE_MERGE_TABLES", True)       # merge two tables for a big group
 FEATURE_DAILY_REPORT = _flag("FEATURE_DAILY_REPORT", True)       # daily report: CSV download + printable PDF
 
-# Multi-Agent Hackathon Stack (BAND, AdaL, Finch, Lyzr, Agent37)
+# Multi-Agent Mesh & Integrations (BAND, AdaL, Finch, Lyzr, Agent37)
 FEATURE_AGENT_MESH = _flag("FEATURE_AGENT_MESH", True)           # A2A mesh, Finch skills, Band/Lyzr/AdaL/Agent37 telemetry
 FINCH_SKILLS_DIR = Path(os.getenv("FINCH_SKILLS_DIR", str(BASE_DIR / ".finch" / "skills")))
 
@@ -193,7 +193,7 @@ def adal_ready() -> bool:
     return bool(ADAL_ENABLED)
 
 
-def sponsor_status() -> dict:
+def integration_status() -> dict:
     return {
         "finch": {"ready": finch_ready(), "mode": "skills+minitools" if finch_ready() else "off"},
         "band": {"ready": band_ready(), "mode": "cloud" if band_ready() else "local-a2a"},
@@ -201,6 +201,10 @@ def sponsor_status() -> dict:
         "adal": {"ready": adal_ready(), "mode": "sdk-policy" if adal_ready() else "confirm-gate"},
         "agent37": {"ready": agent37_ready(), "mode": "sandbox+hermes" if agent37_ready() else "local-sla"},
     }
+
+
+# Backwards-compatible alias for existing callers
+sponsor_status = integration_status
 
 
 def features() -> dict:

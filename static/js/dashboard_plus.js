@@ -152,7 +152,7 @@
   function buildSlaMonitorUI() {
     const btn = document.createElement("button");
     btn.className = "btn-ghost"; btn.id = "slaDemoBtn"; btn.textContent = "⏱️ Simulate 15m Wait";
-    btn.title = "Stage demo: age a table order/call >15 minutes to trigger Agent37 SLA escalation";
+    btn.title = "Simulate a table order/call >15 minutes to trigger autonomous SLA escalation";
     const bar = document.querySelector(".dash-head .row.wrap"); if (bar) bar.prepend(btn);
 
     const banner = document.createElement("div");
@@ -168,7 +168,7 @@
         const r = await BD.api("/api/sla/simulate-15m", { method: "POST", body: {} });
         renderSlaBanner(r.escalations || []);
         BD.buzz([40, 30, 40]);
-        BD.toast(`Agent37 SLA Escalated: Table ${r.table_number} >15m — Waiter & Cashier alerted!`, "bad", 5000);
+        BD.toast(`SLA Escalated: Table ${r.table_number} >15m — Waiter & Cashier alerted!`, "bad", 5000);
         if (window.BDDashRefresh) window.BDDashRefresh();
       } catch (x) { BD.toast(x.message, "bad"); }
       BD.busy(btn, false);
@@ -187,6 +187,6 @@
       `<b>Table ${a.table_number}</b> (${BD.esc(a.kind === "order" ? "Order" : "Waiter call")} · ${a.wait_minutes}m)`
     ).join(" · ");
     banner.className = "notice bad";
-    banner.innerHTML = `⏰ <b>Agent37 SLA Escalation (&gt;15 min wait):</b> ${items} — Priority rescheduled &amp; alerted on Waiter + Cashier dashboards.`;
+    banner.innerHTML = `⏰ <b>SLA Escalation (&gt;15 min wait):</b> ${items} — Priority rescheduled &amp; alerted on Waiter + Cashier dashboards.`;
   }
 })();

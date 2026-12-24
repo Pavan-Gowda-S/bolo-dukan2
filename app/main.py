@@ -1211,7 +1211,7 @@ def dashboard(req: Request):
         "server_time": now_iso(),
         **extras,  # announcements (Kannada alerts) and quiz prizes
         **more,    # split-bill progress per table
-        **mesh,    # A2A agent events + sponsor stack status
+        **mesh,    # A2A agent events + integration stack status
         "game_prizes": prizes,  # Housie / Lucky Spin prizes to serve (added to the bill at ₹0)
     }
 

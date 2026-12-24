@@ -70,7 +70,7 @@ All ops require the owner session cookie (`bd_owner`).
 | `/api/owner/menu` | GET | List all menu items |
 | `/api/owner/waiter-calls` | GET | List pending waiter calls |
 | `/api/adal/ops` | POST | Execute a confirmed shift op (free_table, cash_settle, etc.) |
-| `/api/agent-mesh/status` | GET | A2A mesh health + sponsor statuses |
+| `/api/agent-mesh/status` | GET | A2A mesh health + integration statuses |
 | `/api/agent-mesh/sla-scan` | POST | Trigger SLA scan (slow tables, missed calls) |
 
 ---

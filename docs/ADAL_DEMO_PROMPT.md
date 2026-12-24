@@ -1,6 +1,6 @@
 # Bolo Dukaan — AdaL Demo Video Brief (≤ 2 Minutes)
 
-Create a crisp, high-energy hackathon product demo video (maximum **110 seconds**) showcasing **Bolo Dukaan** for the **iDev Diwali Hackathon — Voice: Listen & Act** track.
+Create a crisp, high-energy product demo video (maximum **110 seconds**) showcasing **Bolo Dukaan** — a voice-first, multilingual AI restaurant operating system.
 
 ## Key Narrative & Scenes
 
@@ -24,9 +24,9 @@ Create a crisp, high-energy hackathon product demo video (maximum **110 seconds*
 
 5. **Autonomous SLA Monitoring & Sandbox Hosting (1:25–1:48) — Agent37 Hermes**
    - Order waiting >15 min triggers `/api/agent-mesh/sla-scan` → `@Maya` on **Agent37 Hermes** (`app/agent37_client.py`) escalates immediately to the floor manager.
-   - Show `.well-known/agent-card.json` + **108/108 automated tests passing**.
+   - Show `.well-known/agent-card.json` + **109/109 automated tests passing**.
 
 ## Visual Style
 - Warm saffron, deep espresso, and neon emerald A2A trace lines on clean dark/cream UI cards.
-- Clear screen captions naming each sponsor stack on screen as its hop executes: **BAND · Finch · Lyzr · AdaL · Agent37**.
+- Clear screen captions highlighting each architectural layer as its hop executes: **BAND · Finch · Lyzr · AdaL · Agent37**.
 - Total runtime strictly **under 2:00** (target **1:45**).
